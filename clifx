@@ -44,19 +44,24 @@ _discover_animations() {
         local name
         name=$(basename "$f" .txt)
         ANIM_NAMES+=("$name")
-        local frames max_w=0 max_h=0 cur_h=0
-        frames=$(grep -c "^--- Frame" "$f" 2>/dev/null || echo 0)
+        local frames max_w=0 max_h=0 cur_h=0 _seen=0 _whole=1
+        frames=$(grep -c "^--- Frame" "$f" 2>/dev/null) || frames=0
+        # Large files: measure the first frame only. Reading every line of the
+        # multi-megabyte files in Bash took ~30 s on each start.
+        [[ $(wc -c < "$f") -gt 262144 ]] && _whole=0
         while IFS= read -r _line; do
-            if [[ "$_line" == *"--- Frame"* ]]; then
+            if [[ "$_line" == "--- Frame"* ]]; then
+                _seen=$((_seen + 1))
+                [[ $_whole -eq 0 && $_seen -gt 1 ]] && break
                 (( cur_h > max_h )) && max_h=$cur_h
                 cur_h=0
-            else
-                cur_h=$((cur_h + 1))
-                local _measured="$_line"
-                # Strip ANSI escapes before measuring width
-                [[ "$_measured" == *$'\033['* ]] && _measured=$(printf '%s' "$_measured" | sed 's/\x1b\[[0-9;]*m//g')
-                (( ${#_measured} > max_w )) && max_w=${#_measured}
+                continue
             fi
+            cur_h=$((cur_h + 1))
+            local _measured="$_line"
+            # Strip ANSI escapes before measuring width
+            [[ "$_measured" == *$'\033['* ]] && _measured=$(_strip_ansi "$_measured")
+            (( ${#_measured} > max_w )) && max_w=${#_measured}
         done < "$f"
         (( cur_h > max_h )) && max_h=$cur_h
         ANIM_INFO+=("${frames}f ${max_w}x${max_h}")
@@ -263,6 +268,7 @@ cmd_help() {
     printf "    ./clifx ${BOLD}play${RESET} <name> [fps] [loops]    Play a frame animation\n"
     printf "    ./clifx ${BOLD}convert${RESET} <file> [opts]         Convert GIF/video to terminal animation\n"
     printf "    ./clifx ${BOLD}game${RESET}                         Play the narrative game (Loop 1)\n"
+    printf "    ./clifx ${BOLD}interactive${RESET} <widget>         Keyboard widgets (counter/cursor/paint)\n"
     printf "    ./clifx ${BOLD}list${RESET}                         List everything available\n"
     printf "    ./clifx ${BOLD}help${RESET}                         This message\n"
     printf "\n"
@@ -644,6 +650,11 @@ case "${1:-}" in
     game)
         shift
         CLIFX_ROOT="$CLIFX_DIR" exec bash "$CLIFX_DIR/game/clifx-game" "$@"
+        ;;
+    interactive)
+        shift
+        sync_env
+        exec bash "$CLIFX_DIR/scripts/interactive.sh" "$@"
         ;;
     *)
         # Try as an effect name

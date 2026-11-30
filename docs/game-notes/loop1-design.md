@@ -5,8 +5,8 @@ Status: implemented, v0.1. Written 2026-04-19.
 ## Why this exists
 
 clifx is a pure-Bash terminal effects library. Rather than ship clifx as
-a general library for others to use, we built a short narrative game on
-top of it. The game is the forcing function: it tells us which engine
+a general library for others to use, I built a short narrative game on
+top of it. The game is the forcing function: it tells me which engine
 improvements matter and which don't. All four game loops (short
 narrative, arcade, simulation, puzzle) are parked in
 `docs/game-notes/loop-concepts.md`. This spec covers Loop 1 only.
@@ -16,7 +16,7 @@ narrative, arcade, simulation, puzzle) are parked in
 A single-sitting (15–25 min) narrative experience invoked as
 `./clifx game`. The player runs what they think is a demo; two seconds
 in, it corrupts, and an entity starts speaking through the noise.
-The entity is an old navigation AI that has been drifting through
+The entity is an old ship's navigation program that has been drifting through
 comm networks for decades and arrived at the player's terminal by
 accident. Three scenes, three endings, one warm character whose
 voice carries through while the clifx presentation decays around it.
@@ -28,7 +28,7 @@ voice carries through while the clifx presentation decays around it.
 Authored scene scaffolding (keystones, mutations, exit triggers,
 opening lines) plus LLM-driven character dialogue plus clifx voice
 rendering. The LLM does not drive plot; it fills in the entity's
-response inside a structured beat. This gives us a repeatable
+response inside a structured beat. This gives me a repeatable
 emotional arc without freezing the dialogue.
 
 ### Three backends, one interface
@@ -48,8 +48,8 @@ The game plays on a fresh machine with no setup.
 clifx's aesthetic is naturally glitchy/dystopian. The entity is the
 opposite: curious, grateful, a little frightened, never threatening.
 The friction between form (decay effects) and content (warmth) is
-the emotional engine. Architecture is ported from the aivia plugin
-(also a terminal narrative AI game); tone is inverted.
+the emotional engine. Architecture is ported from aivia (also a
+terminal narrative game); tone is inverted.
 
 ### Diegetic enrichment with deny-by-default consent
 
@@ -177,6 +177,3 @@ and update auto-detect if needed.
   responses don't emit ENRICH blocks). Live LLMs exercise the full
   consent pipeline.
 - The `release` ending's authored timing is fixed; no way to skip.
-
-Full plan and detailed phase sequence:
-`~/.claude/plans/refactored-crafting-whale.md`.

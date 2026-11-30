@@ -5,7 +5,7 @@ Terminal visual effects in pure Bash. A variety of nonsense including glitch was
 No dependencies. No build step. Just `source` and go.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Bash 4+](https://img.shields.io/badge/bash-4%2B-green.svg)
+![Bash 3.2+](https://img.shields.io/badge/bash-3.2%2B-green.svg)
 
 ---
 
@@ -18,8 +18,8 @@ No dependencies. No build step. Just `source` and go.
 ## Install
 
 ```bash
-git clone https://github.com/lukeslp/clifx.git
-cd clifx
+git clone https://github.com/lukeslp/cli-fx.git
+cd cli-fx
 ```
 
 Or grab just the parts you need — every file is self-contained once you have `lib/core.sh`.
@@ -45,6 +45,12 @@ Or grab just the parts you need — every file is self-contained once you have `
 
 # Convert a GIF to a terminal animation
 ./clifx convert explosion.gif -w 40 -ht 20
+
+# Keyboard widgets: counter, cursor, paint (arrow keys, q to quit)
+./clifx interactive paint
+
+# A short narrative game (see game/README-game.md)
+./clifx game
 
 # List everything
 ./clifx list
@@ -81,11 +87,11 @@ Or grab just the parts you need — every file is self-contained once you have `
 5 effects that degrade and distort the display: tearing, scanlines, chromatic aberration, signal noise, and datamosh compression artifacts.
 
 ```bash
-./clifx screen_tear 3 2              # intensity, duration
+./clifx screen_tear 3 2              # duration, intensity
 ./clifx scanlines 3 20               # duration, speed
 ./clifx chromatic_aberration "SIGNAL LOST" 3
-./clifx signal_noise 3 3 30          # intensity, duration, speed
-./clifx datamosh 3 3                 # intensity, duration
+./clifx signal_noise 3 3 30          # duration, band height, speed
+./clifx datamosh 3 3                 # duration, intensity
 ```
 
 ### Spatial Effects
@@ -93,10 +99,10 @@ Or grab just the parts you need — every file is self-contained once you have `
 4 effects that fill the screen with movement: matrix rain, spirals, ripple waves, and orbiting symbols.
 
 ```bash
-./clifx rain 5 15                    # duration, speed
-./clifx spiral 10 out                # radius, direction (in/out)
+./clifx rain 5 15                    # duration, density (% chance per column)
+./clifx spiral 10 out                # delay per step (ms), direction (in/out)
 ./clifx ripple 3 40                  # waves, speed
-./clifx orbit 8 5 "@"                # revolutions, speed, symbol
+./clifx orbit 8 5 "@"                # duration, radius, symbol
 ```
 
 ### Theater Effects
@@ -199,7 +205,7 @@ Drop a `.txt` file into `ascii-animations/` and the TUI picks it up automaticall
 Convert GIF or video files to colored terminal animations. Uses Unicode half-block characters (`▀`) with true-color ANSI — each character cell renders 2 vertical pixels.
 
 ```bash
-# Convert a GIF (game-ready size)
+# Convert a GIF (fits inside 40x20 characters, keeping its shape)
 ./clifx convert explosion.gif -w 40 -ht 20
 
 # Custom output name + preview first frame
@@ -210,9 +216,12 @@ Convert GIF or video files to colored terminal animations. Uses Unicode half-blo
 
 # Tiny sprite with dithering
 ./clifx convert sprite.gif -w 16 -ht 8 --dither
+
+# Fill the whole box instead of keeping the aspect ratio
+./clifx convert banner.gif -w 60 -ht 10 --stretch
 ```
 
-Output lands in `ascii-animations/` as a playable `.txt` file.
+Output lands in `ascii-animations/` as a playable `.txt` file. The default box (60x22) fits an 80x24 terminal. At these sizes each character is two pixels, so bold shapes convert well and screen recordings of small text turn to mush.
 
 Requires Python 3 + Pillow (`pip install Pillow`). Video conversion also needs ffmpeg.
 
@@ -258,7 +267,7 @@ install_line "express@4.18.2"
 <details>
 <summary><strong>Box Drawing</strong></summary>
 
-Four border styles: `single`, `double`, `rounded`, `heavy`.
+Four border styles: `single`, `double`, `rounded`, `heavy` (`thick` is the same as `heavy`).
 
 ```bash
 draw_box_text "Status: OK" rounded "$THEME_FG"
@@ -284,11 +293,11 @@ divider_text "Section Break" thick "$THEME_FG"
 <summary><strong>Animation Primitives</strong></summary>
 
 ```bash
-sweep_down 10 "$THEME_DIM" "░"
-sweep_up 10
+sweep_down "░" "$THEME_DIM" 10              # char, color, ms per row
+sweep_up "▓"
 flash_screen 3
-pulse "ALERT" 5 "$THEME_GLOW" "$THEME_DIM"
-fill_random 50 "$THEME_FG"
+pulse "ALERT" 12 30 5 "$THEME_GLOW" "$THEME_DIM"  # text, row, col, count, colors
+fill_random "░▒▓" "$THEME_FG" 30             # chars, color, % of cells
 ```
 </details>
 
@@ -398,9 +407,10 @@ Or convert from GIF/video:
 
 ## Requirements
 
-- Bash 4+
+- Bash 3.2 or newer (the bash that ships with macOS works)
 - A terminal with 256-color support
 - Python 3 + Pillow (only for `convert` command)
+- `jq` and `curl` (only for `game`)
 - That's it
 
 ## License

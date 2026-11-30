@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **clifx** is a pure Bash terminal visual effects library. It provides building blocks for character-by-character text rendering, full-screen animations, glitch/corruption effects, and themed text styling — designed for interactive terminal experiences, games, and CLI tools.
 
-No build step. No dependencies beyond Bash 4+ and a terminal that supports 256-color ANSI.
+No build step. No dependencies beyond Bash 3.2+ (the macOS default) and a terminal that supports 256-color ANSI. `convert` needs Python 3 + Pillow; `game` needs `jq` and `curl`.
 
 ## Running
 
@@ -40,10 +40,10 @@ bash scripts/interactive.sh paint "░"
 
 ## Testing
 
-Bats test suite in `tests/`. Requires `bats-core` (`apt install bats` or `npm i -g bats`).
+Bats test suite in `tests/` (library + effects) and `tests/game/` (game engine). Requires `bats-core` (`apt install bats` or `npm i -g bats`). `bats tests/` does not recurse, so name both directories. Run the suites under both `/bin/bash` (3.2) and a bash 5 before committing. Game tests make no network calls when `OLLAMA_URL=http://127.0.0.1:1` and no `*_API_KEY` is set.
 
 ```bash
-bats tests/                          # run all suites
+bats tests/ tests/game/              # run all suites
 bats tests/test_ascii.bats           # single suite
 bats -f "strip_ansi" tests/          # filter by test name pattern
 ```
@@ -52,7 +52,7 @@ bats -f "strip_ansi" tests/          # filter by test name pattern
 
 ## Speed Control
 
-Set `CLIFX_SPEED_MULT` env var (percentage: 50 = 2x faster, 200 = 2x slower). All timing goes through `sleep_ms()` in `lib/core.sh`, which honors this multiplier.
+Set `CLIFX_SPEED_MULT` env var (percentage: 50 = 2x faster, 200 = 2x slower). All timing goes through `sleep_ms()` in `lib/core.sh`, which honors this multiplier and calls `sleep` with a fractional second (one short process per call; there is no Python dependency).
 
 ## Animation Size Control
 
@@ -84,7 +84,7 @@ Convert GIF or video files to colored terminal animations using Unicode half-blo
 ./clifx convert sprite.gif -w 16 -ht 8 --dither
 ```
 
-Output lands in `ascii-animations/` as `term-<name>.txt`, playable via `./clifx play`.
+Output lands in `ascii-animations/` as `term-<name>.txt`, playable via `./clifx play`. Frames keep the source aspect ratio inside the `-w` x `-ht` box (default 60x22, fits 80x24); `--stretch` fills the box. `tools/gif2term_hd.py` (quadrant/braille modes, not wired to `convert`) is an alternative.
 
 Requires: Python 3, Pillow (`pip install Pillow`), ffmpeg (for video files).
 
@@ -106,7 +106,9 @@ lib/core.sh          ← source this first (bootstrap, constants, sleep_ms, sour
 ├── lib/box.sh       ← draw_box, draw_box_text, draw_header, draw_panel (4 border styles)
 ├── lib/divider.sh   ← divider, divider_text, blank_lines (6 line styles)
 ├── lib/corruption.sh← corrupted install sequences, glitch_wash, RTL rendering, script_freeze
-├── lib/ascii.sh     ← render_art, render_art_animated, assemble_fragments, play_frames (+viewport crop)
+├── lib/ascii.sh     ← render_art, render_art_animated, assemble_fragments, play_frames (+viewport crop, frame cache)
+├── lib/interactive.sh ← iloop_run event loop + counter/cursor/paint widgets
+├── lib/layout.sh    ← panel/grid layout (unused by the CLI; uses declare -A, so bash 4+ only)
 │
 theme/default.sh     ← default color palette + frame characters (overridable via CLIFX_COLOR_*)
 │
@@ -122,15 +124,16 @@ scripts/manifest.sh          ← effect dispatcher (auto-sources every scripts/m
 └── scripts/manifest_hybrid.sh     ← plasma_hd, rain_hd — Python-accelerated via tools/effects/*.py, fall back to Bash (⚠ not yet dispatched)
 │
 scripts/voice.sh         ← text voice renderer (whisper, speak, shout, corrupt, fragment, clear)
-scripts/play.sh          ← standalone frame animation player (wraps play_frames with trap/cleanup)
+scripts/play.sh          ← standalone frame animation player (cleanup comes from the EXIT trap in lib/terminal.sh)
 scripts/interactive.sh   ← iloop_* widget launcher (counter, cursor, paint) — wired to `./clifx interactive`
-scripts/tester.sh        ← legacy interactive tester (superseded by ./clifx)
+scripts/tester.sh        ← legacy interactive tester (superseded by ./clifx; uses declare -A, bash 4+ only)
 │
 tools/gif2term.py        ← GIF/video to terminal converter (Python 3 + Pillow)
 tools/gen_small_anims.py ← generator for procedural compact animations
 tools/effects/           ← Python helpers used by manifest_hybrid.sh (plasma.py, rain.py)
 │
 tests/                   ← Bats suite; load helpers/setup.bash for headless TERM + CLIFX_SPEED_MULT=1
+game/                    ← `./clifx game`: narrative game on top of clifx (see game/README-game.md)
 demos/record.sh          ← script that renders SVG demo reels (demos/*.svg) via terminal-to-svg capture
 ```
 
@@ -199,10 +202,13 @@ There are two distinct formats in `ascii-animations/`:
 ### Key Conventions
 
 - All timing uses `sleep_ms` (never raw `sleep` for sub-second delays) — this ensures speed multiplier works
+- Stay bash 3.2 compatible in the CLI path: no `declare -A`, `${var,,}`/`${var^^}` (use `to_lower`/`to_upper`), `local -n`, fractional `read -t`, or `source <(...)`
+- Terminal cleanup lives in the EXIT trap in `lib/terminal.sh` (cursor, colors, reverse video). Don't add INT traps that return without exiting; they swallow Ctrl-C
 - Effects must call `hide_cursor` at start and `show_cursor` before return
 - Terminal dimensions: use `ROWS` and `COLS` (aliased from `TERM_ROWS`/`TERM_COLS`)
 - Theme colors: use `THEME_FG`, `THEME_DIM`, `THEME_GLOW`, `THEME_ACCENT`, `THEME_WARN` from current theme
 - Frame characters come from `FRAME_CHAR_SET` array; use `random_frame_char()` to pick one
 - `manifest_*.sh` files are sourced by `manifest.sh` — they should not be run directly
-- The `clifx` CLI dispatches via a `case` block: `voice`, `play`, `convert`, `list`, `help` are named commands; anything else is tried as an effect name via `run_effect()`
+- The `clifx` CLI dispatches via a `case` block: `voice`, `play`, `convert`, `game`, `interactive`, `list`, `help` are named commands; anything else is tried as an effect name via `run_effect()`
+- Animation discovery measures only the first frame of files over 256 KB, so startup stays under a second
 - The TUI animation menu displays in a custom order (compact first, then full-size) using `_anim_order` index mapping — selection numbers don't map 1:1 to `ANIM_NAMES` array indices

@@ -79,7 +79,8 @@ voice_corrupt() {
 # Style: fragment — broken across multiple lines with random indentation
 voice_fragment() {
     local text="$1"
-    local words=($text)
+    local -a words
+    read -r -a words <<< "$text"  # no glob expansion: "*" stays a word
     local fragments=()
     local current=""
 

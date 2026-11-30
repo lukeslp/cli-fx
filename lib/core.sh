@@ -43,16 +43,34 @@ _clifx_compute_content_width
 
 # --- Cross-platform millisecond sleep ---
 # Honors CLIFX_SPEED_MULT env var (percentage: 50=2x faster, 200=2x slower)
+# GNU, BSD/macOS and busybox `sleep` all accept fractional seconds, and one
+# `sleep` process costs far less than starting a Python interpreter per call.
 sleep_ms() {
     local ms=$1
     if [[ -n "${CLIFX_SPEED_MULT:-}" ]] && [[ "$CLIFX_SPEED_MULT" -ne 100 ]]; then
         ms=$(( ms * CLIFX_SPEED_MULT / 100 ))
         [[ "$ms" -lt 1 ]] && ms=1
     fi
-    if command -v python3 &>/dev/null; then
-        python3 -c "import time; time.sleep($ms/1000.0)"
+    [[ "$ms" -lt 0 ]] && ms=0
+    local secs
+    printf -v secs '%d.%03d' $(( ms / 1000 )) $(( ms % 1000 ))
+    sleep "$secs"
+}
+
+# --- Case conversion ---
+# ${var,,} and ${var^^} need bash 4; macOS still ships bash 3.2.
+to_lower() {
+    if (( BASH_VERSINFO[0] >= 4 )); then
+        printf '%s' "${1,,}"
     else
-        sleep "0.$(printf '%03d' "$ms")"
+        printf '%s' "$1" | tr '[:upper:]' '[:lower:]'
+    fi
+}
+to_upper() {
+    if (( BASH_VERSINFO[0] >= 4 )); then
+        printf '%s' "${1^^}"
+    else
+        printf '%s' "$1" | tr '[:lower:]' '[:upper:]'
     fi
 }
 

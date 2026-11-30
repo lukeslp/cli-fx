@@ -217,7 +217,8 @@ run_animation() {
         return 1
     fi
 
-    trap 'show_cursor; printf "\033[0m"' EXIT INT TERM
+    # Cursor and colors are restored by the EXIT trap in lib/terminal.sh;
+    # an INT trap here would swallow Ctrl-C and keep a loop=0 animation running.
     play_frames "$file" "$fps" "$loops"
 }
 

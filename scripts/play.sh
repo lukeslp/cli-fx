@@ -26,7 +26,6 @@ if [[ ! -f "$FILE" ]] && [[ -f "$SCRIPT_DIR/../$FILE" ]]; then
     FILE="$SCRIPT_DIR/../$FILE"
 fi
 
-# Restore cursor on exit
-trap 'show_cursor; printf "\033[0m"' EXIT INT TERM
-
+# Cursor and colors are restored by the EXIT trap in lib/terminal.sh.
+# Ctrl-C keeps its default behavior so it always stops playback.
 play_frames "$FILE" "$FPS" "$LOOPS"

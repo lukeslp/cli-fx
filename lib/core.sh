@@ -20,9 +20,22 @@ readonly CLIFX_LIB_DIR="$_CLIFX_LIB_DIR"
 readonly CLIFX_ROOT_DIR="$(dirname "$CLIFX_LIB_DIR")"
 
 # --- Terminal dimensions ---
+# Order: exported COLUMNS/LINES, then the controlling terminal, then tput,
+# then 80x24. `$(tput cols 2>/dev/null)` alone always gave 80x24: inside a
+# command substitution tput finds the terminal through stderr, and the
+# redirect took that away, so effects never filled a larger window.
 _clifx_refresh_dimensions() {
-    TERM_COLS=$(tput cols 2>/dev/null || echo 80)
-    TERM_ROWS=$(tput lines 2>/dev/null || echo 24)
+    local size="" num='^[0-9]+$' pair='^[0-9]+ [0-9]+$'
+    if [[ "${COLUMNS:-}" =~ $num && "${LINES:-}" =~ $num ]]; then
+        TERM_COLS=$COLUMNS
+        TERM_ROWS=$LINES
+    elif size=$( { stty size </dev/tty; } 2>/dev/null ) && [[ "$size" =~ $pair && "$size" != "0 0" ]]; then
+        TERM_ROWS=${size% *}
+        TERM_COLS=${size#* }
+    else
+        TERM_COLS=$(tput cols 2>/dev/null || echo 80)
+        TERM_ROWS=$(tput lines 2>/dev/null || echo 24)
+    fi
 }
 _clifx_refresh_dimensions
 

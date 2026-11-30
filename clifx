@@ -88,16 +88,22 @@ SPEED_MULT=100
 COLOR_MODE="default"
 CUSTOM_CODE=""
 
-declare -A PRESET_CODES=(
-    [default]="default"
-    [cyan]="51"
-    [red]="196"
-    [purple]="141"
-    [white]="255"
-    [amber]="214"
-    [blue]="33"
-    [pink]="213"
-)
+# 256-color code for each preset (a case, not an associative array, so the
+# CLI runs on the bash 3.2 that macOS ships)
+preset_code() {
+    case "$1" in
+        default) echo "default" ;;
+        cyan)    echo "51" ;;
+        red)     echo "196" ;;
+        purple)  echo "141" ;;
+        white)   echo "255" ;;
+        amber)   echo "214" ;;
+        blue)    echo "33" ;;
+        pink)    echo "213" ;;
+        custom)  echo "$CUSTOM_CODE" ;;
+        *)       echo "" ;;
+    esac
+}
 PRESET_NAMES=("default" "cyan" "red" "purple" "white" "amber" "blue" "pink")
 
 sync_env() {
@@ -106,11 +112,7 @@ sync_env() {
         unset CLIFX_COLOR_FG CLIFX_COLOR_GLOW CLIFX_COLOR_DIM CLIFX_COLOR_ACCENT 2>/dev/null || true
     else
         local code
-        if [[ "$COLOR_MODE" == "custom" ]]; then
-            code="$CUSTOM_CODE"
-        else
-            code="${PRESET_CODES[$COLOR_MODE]}"
-        fi
+        code=$(preset_code "$COLOR_MODE")
         local esc="\033[38;5;${code}m"
         export CLIFX_COLOR_FG="$esc"
         export CLIFX_COLOR_GLOW="$esc"
@@ -121,7 +123,8 @@ sync_env() {
 
 get_display_color() {
     local name="$1"
-    local code="${PRESET_CODES[$name]:-}"
+    local code
+    code=$(preset_code "$name")
     if [[ "$code" == "default" || -z "$code" ]]; then
         echo '\033[38;5;48m'
     else
@@ -477,7 +480,6 @@ pick_color() {
         if [[ "$val" =~ ^[0-9]+$ ]] && [[ "$val" -ge 0 ]] && [[ "$val" -le 255 ]]; then
             COLOR_MODE="custom"
             CUSTOM_CODE="$val"
-            PRESET_CODES[custom]="$val"
             printf "  preview: \033[38;5;${val}m██████${RESET}\n"
             sleep 1
         else

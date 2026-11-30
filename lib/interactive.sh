@@ -48,15 +48,24 @@ IKEY_NONE=''
 # ---------------------------------------------------------------------------
 ILOOP_KEY="$IKEY_NONE"
 
+# bash 3.2 (the macOS default) rejects fractional read timeouts, so every
+# read failed and q never registered. Fall back to whole seconds there and
+# read only the two bytes that follow ESC in an arrow-key sequence.
+if (( BASH_VERSINFO[0] >= 4 )); then
+    _ILOOP_KEY_TIMEOUT=0.05 _ILOOP_SEQ_TIMEOUT=0.01 _ILOOP_SEQ_LEN=5
+else
+    _ILOOP_KEY_TIMEOUT=1 _ILOOP_SEQ_TIMEOUT=1 _ILOOP_SEQ_LEN=2
+fi
+
 _iloop_read_key() {
     local key=""
-    # -s: silent, -n 1: one char, -t 0.05: 50ms timeout
-    if IFS= read -r -s -n 1 -t 0.05 key 2>/dev/null; then
+    # -s: silent, -n 1: one char, -t: short timeout
+    if IFS= read -r -s -n 1 -t "$_ILOOP_KEY_TIMEOUT" key 2>/dev/null; then
         # Check for escape sequences (arrow keys, function keys)
         if [[ "$key" == $'\033' ]]; then
             local seq=""
-            # Read up to 5 more bytes with a very short timeout
-            IFS= read -r -s -n 5 -t 0.01 seq 2>/dev/null || true
+            # Read the rest of the sequence with a very short timeout
+            IFS= read -r -s -n "$_ILOOP_SEQ_LEN" -t "$_ILOOP_SEQ_TIMEOUT" seq 2>/dev/null || true
             key="${key}${seq}"
         fi
         ILOOP_KEY="$key"

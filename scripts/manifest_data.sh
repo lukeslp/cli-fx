@@ -30,7 +30,9 @@ _SPARK_CHARS=('▁' '▂' '▃' '▄' '▅' '▆' '▇' '█')
 # Render a sparkline from an array of values (0-100)
 # Usage: _render_sparkline values_array_name width [color]
 _render_sparkline() {
-    local -n _spark_vals="$1"
+    # Copy the named array (eval rather than `local -n`, which needs bash 4.3)
+    local -a _spark_vals=()
+    eval "_spark_vals=(\${$1[@]+\"\${$1[@]}\"})"
     local width="$2"
     local color="${3:-$THEME_FG}"
 
@@ -73,8 +75,8 @@ _get_cpu_pct() {
     read -r -a f1 <<< "$line1"
     read -r -a f2 <<< "$line2"
 
-    local idle1=$(( f1[4] + (f1[5]:-0) ))
-    local idle2=$(( f2[4] + (f2[5]:-0) ))
+    local idle1=$(( f1[4] + ${f1[5]:-0} ))
+    local idle2=$(( f2[4] + ${f2[5]:-0} ))
     local total1=0 total2=0
 
     for (( i=1; i<${#f1[@]}; i++ )); do total1=$(( total1 + f1[i] )); done

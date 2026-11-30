@@ -27,15 +27,16 @@ _voice_load_clifx() {
         source_theme default
         # Clifx's voice_speak references SCRIPT_DIR — point it at clifx scripts.
         export SCRIPT_DIR="$_CLIFX_ROOT/scripts"
-        # Define the styles inline by cherry-picking function bodies:
-        source <(awk '
+        # Define the styles inline by cherry-picking function bodies.
+        # (eval, not `source <(...)`: bash 3.2 cannot source a pipe.)
+        eval "$(awk '
             /^voice_whisper\(\) \{/, /^\}$/   { print }
             /^voice_speak\(\) \{/,   /^\}$/   { print }
             /^voice_shout\(\) \{/,   /^\}$/   { print }
             /^voice_corrupt\(\) \{/, /^\}$/   { print }
             /^voice_fragment\(\) \{/,/^\}$/   { print }
             /^voice_clear\(\) \{/,   /^\}$/   { print }
-        ' "$_CLIFX_VOICE_SH")
+        ' "$_CLIFX_VOICE_SH")"
         _CLIFX_VOICE_LOADED=1
     fi
 }

@@ -13,7 +13,7 @@ _PARSER_PROVIDERS_DIR="$_PARSER_DIR/providers"
 # Keyword-only classifier. Deterministic. Used when no LLM is configured, or
 # as a floor when LLM output is unrecognizable.
 parser_stance_heuristic() {
-    local text="${1,,}"  # lowercase
+    local text; text=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')  # lowercase
     case "$text" in
         *"fuck"*|*"shut up"*|*"go away"*|*"who cares"*|*"leave me"*|*"stop it"*|*"get out"*|*"no one"*)
             echo "cold" ;;

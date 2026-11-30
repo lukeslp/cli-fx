@@ -60,6 +60,16 @@ _dreamer_resolve_key() {
     printf '%s' "$key"
 }
 
+# Print a curl config line for one header. curl reads it with `-K <(...)`, so
+# the API key never appears on curl's command line, where any local user could
+# read it with `ps`.
+_dreamer_header_config() {
+    local v="$1"
+    v=${v//\\/\\\\}
+    v=${v//\"/\\\"}
+    printf 'header = "%s"\n' "$v"
+}
+
 # Build an OpenAI-compatible messages array: system + prior transcript + user.
 _dreamer_openai_messages() {
     local system_prompt="$1"
@@ -119,7 +129,7 @@ _dreamer_chat_anthropic() {
         }')
 
     curl -sN --max-time "$_DREAMER_TIMEOUT" -X POST "$url" \
-        -H "x-api-key: $key" \
+        -K <(_dreamer_header_config "x-api-key: $key") \
         -H "anthropic-version: 2023-06-01" \
         -H "content-type: application/json" \
         -d "$body" \
@@ -172,7 +182,7 @@ _dreamer_chat_openai_compat() {
         '{model: $model, messages: $msgs, stream: true}')
 
     curl -sN --max-time "$_DREAMER_TIMEOUT" -X POST "$url" \
-        -H "Authorization: Bearer $key" \
+        -K <(_dreamer_header_config "Authorization: Bearer $key") \
         -H "Content-Type: application/json" \
         -d "$body" \
         | while IFS= read -r line; do

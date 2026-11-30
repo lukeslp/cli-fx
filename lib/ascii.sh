@@ -98,8 +98,11 @@ assemble_fragments() {
 }
 
 # --- Strip ANSI escape sequences for measurement ---
+# The sed script holds a literal ESC, which every sed understands
+# (\x1b is a GNU extension).
+_CLIFX_SED_STRIP_ANSI=$'s/\033\\[[0-9;]*m//g'
 _strip_ansi() {
-    printf '%s' "$1" | sed 's/\x1b\[[0-9;]*m//g'
+    printf '%s' "$1" | sed "$_CLIFX_SED_STRIP_ANSI"
 }
 
 # --- Crop a frame to fit terminal viewport ---
@@ -110,8 +113,19 @@ _strip_ansi() {
 # Usage: _crop_frame "frame_text"
 # Output: cropped text via stdout
 _crop_frame() {
+    _crop_frame_into "$1"
+    printf '%s' "$_CLIFX_CROPPED"
+}
+
+# Same as _crop_frame, but stores the result in _CLIFX_CROPPED instead of
+# printing it (no subshell per frame). An optional second argument is
+# appended to every line; play_frames passes "erase to end of line" so a
+# frame can be drawn over the previous one without clearing the screen.
+_crop_frame_into() {
     local frame="$1"
+    local eol="${2:-}"
     local -a lines=()
+    local line
     while IFS= read -r line; do
         lines+=("$line")
     done <<< "$frame"
@@ -119,19 +133,21 @@ _crop_frame() {
     local frame_h=${#lines[@]}
 
     # Detect ANSI content — if present, measure visible width only
+    # (one sed per frame rather than one per line)
     local has_ansi=0
-    local max_w=0
-    for line in "${lines[@]}"; do
-        if [[ "$line" == *$'\033['* ]]; then
-            has_ansi=1
-            local stripped
-            stripped=$(_strip_ansi "$line")
-            local len=${#stripped}
-        else
-            local len=${#line}
-        fi
-        (( len > max_w )) && max_w=$len
-    done
+    local max_w=0 len
+    if [[ "$frame" == *$'\033['* ]]; then
+        has_ansi=1
+        while IFS= read -r line; do
+            len=${#line}
+            (( len > max_w )) && max_w=$len
+        done < <(printf '%s\n' "$frame" | sed "$_CLIFX_SED_STRIP_ANSI")
+    elif (( frame_h > 0 )); then
+        for line in "${lines[@]}"; do
+            len=${#line}
+            (( len > max_w )) && max_w=$len
+        done
+    fi
 
     # Viewport: use explicit max if set, clamped to terminal size
     local vp_cols=$TERM_COLS
@@ -167,9 +183,12 @@ _crop_frame() {
         fi
     fi
 
-    local output=""
+    local padstr=""
+    (( pad > 0 )) && printf -v padstr '%*s' "$pad" ''
+
+    local output="" i
     for (( i=y_start; i < y_start + y_count && i < frame_h; i++ )); do
-        local line="${lines[$i]}"
+        line="${lines[$i]}"
         if (( has_ansi == 0 )); then
             if (( x_start > 0 )); then
                 line="${line:$x_start:$vp_cols}"
@@ -177,15 +196,12 @@ _crop_frame() {
                 line="${line:0:$vp_cols}"
             fi
         fi
-        if (( pad > 0 )); then
-            [[ -n "$output" ]] && output+=$'\n'
-            output+="$(printf '%*s%s' "$pad" '' "$line")"
-        else
-            [[ -n "$output" ]] && output+=$'\n'
-            output+="$line"
-        fi
+        # Separate by position, not by "output is non-empty": blank leading
+        # lines used to be dropped, shifting the frame up.
+        (( i > y_start )) && output+=$'\n'
+        output+="$padstr$line$eol"
     done
-    printf '%s' "$output"
+    _CLIFX_CROPPED=$output
 }
 
 # --- Play frame animation ---
@@ -244,13 +260,26 @@ play_frames() {
 
     hide_cursor
 
-    local loop_count=0
+    # Clear once, then draw each frame over the last one: home the cursor,
+    # erase to end of each line, erase below the frame. Clearing the whole
+    # screen before every frame made the animation flicker.
+    # Cropped frames are cached, so later loops skip the cropping work.
+    local -a rendered=()
+    local erase_eol=$'\033[K'
+    printf '\033[2J'
+
+    local loop_count=0 f
     while true; do
         for ((f=0; f<num_frames; f++)); do
-            printf '\033[2J\033[H'  # clear screen + home
+            if [[ -z "${rendered[f]+set}" ]]; then
+                _crop_frame_into "${frames[f]}" "$erase_eol"
+                rendered[f]=$_CLIFX_CROPPED
+            fi
+            printf '\033[H'
             [[ -n "$color" ]] && printf '%b' "$color"
-            _crop_frame "${frames[$f]}"
+            printf '%s' "${rendered[f]}"
             [[ -n "$color" ]] && printf '%b' "$RESET"
+            printf '\033[J'
             sleep_ms "$delay_ms"
         done
 

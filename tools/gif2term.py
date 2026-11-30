@@ -10,14 +10,17 @@ Output: clifx-compatible "--- Frame N ---" delimited text files with
 embedded ANSI escape codes, playable via `./clifx play <name>`.
 
 Usage:
-    python3 tools/gif2term.py input.gif                    # auto-size to 60x30 chars
-    python3 tools/gif2term.py input.gif -w 40 -h 20        # explicit size
+    python3 tools/gif2term.py input.gif                    # fit inside 60x22 chars
+    python3 tools/gif2term.py input.gif -w 40 -ht 20       # fit inside 40x20 chars
     python3 tools/gif2term.py input.gif -o myanim           # custom output name
     python3 tools/gif2term.py input.gif --max-frames 30     # limit frame count
     python3 tools/gif2term.py input.gif --preview           # print frame 1 to terminal
     python3 tools/gif2term.py input.gif --dither            # enable dithering
-    python3 tools/gif2term.py video.mp4 -w 50 -h 25        # works with video too
+    python3 tools/gif2term.py video.mp4 -w 50 -ht 25       # works with video too
+    python3 tools/gif2term.py input.gif --stretch          # fill the box, ignore aspect
 
+The image keeps its aspect ratio inside the -w x -ht box (each character
+cell is two square-ish pixels tall). The default box fits an 80x24 terminal.
 Output lands in ascii-animations/ as a .txt file.
 """
 
@@ -113,6 +116,15 @@ def extract_frames_video(path, max_frames=None):
     return frames, 12
 
 
+def fit_size(src_w, src_h, width, height):
+    """Largest (chars_w, chars_h) inside width x height that keeps the
+    source aspect ratio. A cell is one pixel wide and two pixels tall."""
+    scale = min(width / src_w, (height * 2) / src_h)
+    out_w = max(1, round(src_w * scale))
+    out_h = max(1, math.ceil(round(src_h * scale) / 2))
+    return min(out_w, width), min(out_h, height)
+
+
 def frame_to_halfblock(img, width, height, dither=False):
     """
     Convert an image to colored half-block text.
@@ -175,8 +187,9 @@ def frame_to_halfblock(img, width, height, dither=False):
     return "\n".join(lines)
 
 
-def convert(input_path, width=60, height=30, output_name=None,
-            max_frames=None, dither=False, preview=False):
+def convert(input_path, width=60, height=22, output_name=None,
+            max_frames=None, dither=False, preview=False, stretch=False,
+            fps_override=None):
     """Convert a GIF/video to a clifx animation file."""
 
     if not os.path.isfile(input_path):
@@ -200,8 +213,18 @@ def convert(input_path, width=60, height=30, output_name=None,
             print(f"Error: Unsupported format: {ext}", file=sys.stderr)
             return 1
 
+    if not frames:
+        print(f"Error: no frames in {input_path}", file=sys.stderr)
+        return 1
+    if fps_override:
+        fps = fps_override
+
+    src_w, src_h = frames[0].size
+    if not stretch:
+        width, height = fit_size(src_w, src_h, width, height)
+
     print(f"  {len(frames)} frames at ~{fps} fps")
-    print(f"  Source size: {frames[0].size[0]}x{frames[0].size[1]}")
+    print(f"  Source size: {src_w}x{src_h}")
     print(f"  Output size: {width}x{height} chars ({width}x{height*2} pixels)")
 
     # Convert frames
@@ -250,18 +273,20 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""\
 Examples:
-  %(prog)s explosion.gif                     # 60x30 chars, auto fps
-  %(prog)s explosion.gif -w 40 -h 20         # smaller for 80x24 terminals
+  %(prog)s explosion.gif                     # fit inside 60x22 chars, auto fps
+  %(prog)s explosion.gif -w 40 -ht 20        # fit inside 40x20 chars
   %(prog)s cutscene.gif -o intro --preview    # name it "intro", preview frame 1
   %(prog)s clip.mp4 --max-frames 60           # cap at 60 frames
-  %(prog)s sprite.gif -w 20 -h 10 --dither    # tiny sprite with dithering
+  %(prog)s sprite.gif -w 20 -ht 10 --dither   # tiny sprite with dithering
 """
     )
     parser.add_argument('input', help='GIF or video file to convert')
     parser.add_argument('-w', '--width', type=int, default=60,
-                        help='Output width in characters (default: 60)')
-    parser.add_argument('-ht', '--height', type=int, default=30,
-                        help='Output height in characters, each = 2px rows (default: 30)')
+                        help='Maximum width in characters (default: 60)')
+    parser.add_argument('-ht', '--height', type=int, default=22,
+                        help='Maximum height in characters, each = 2px rows (default: 22)')
+    parser.add_argument('--stretch', action='store_true',
+                        help='Fill the whole -w x -ht box instead of keeping the aspect ratio')
     parser.add_argument('-o', '--output', type=str, default=None,
                         help='Output name (without .txt extension)')
     parser.add_argument('--max-frames', type=int, default=None,
@@ -271,7 +296,7 @@ Examples:
     parser.add_argument('--preview', action='store_true',
                         help='Print first frame to terminal after conversion')
     parser.add_argument('--fps', type=int, default=None,
-                        help='Override detected FPS for playback suggestion')
+                        help='Override the detected FPS in the playback suggestion')
 
     args = parser.parse_args()
 
@@ -283,6 +308,8 @@ Examples:
         max_frames=args.max_frames,
         dither=args.dither,
         preview=args.preview,
+        stretch=args.stretch,
+        fps_override=args.fps,
     ))
 
 

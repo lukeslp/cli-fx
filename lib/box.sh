@@ -16,9 +16,23 @@ _box_chars() {
         single)  echo '┌ ─ ┐ │ │ └ ─ ┘' ;;
         double)  echo '╔ ═ ╗ ║ ║ ╚ ═ ╝' ;;
         rounded) echo '╭ ─ ╮ │ │ ╰ ─ ╯' ;;
-        heavy)   echo '┏ ━ ┓ ┃ ┃ ┗ ━ ┛' ;;
+        heavy|thick) echo '┏ ━ ┓ ┃ ┃ ┗ ━ ┛' ;;  # thick: same name as divider.sh
         *)       echo '┌ ─ ┐ │ │ └ ─ ┘' ;;
     esac
+}
+
+# --- Visible length of a string ---
+# Color codes take no columns, so they must not widen the box.
+# Sets _BOX_VLEN. (Wide characters such as CJK or emoji still count as one.)
+_box_visible_len() {
+    local s="$1" out=""
+    while [[ "$s" == *$'\033['* ]]; do
+        out+="${s%%$'\033['*}"
+        s="${s#*$'\033['}"
+        s="${s#*m}"
+    done
+    out+="$s"
+    _BOX_VLEN=${#out}
 }
 
 # --- Draw a box outline ---
@@ -79,7 +93,8 @@ draw_box_text() {
     local max_len=0
     while IFS= read -r line; do
         lines+=("$line")
-        [[ ${#line} -gt $max_len ]] && max_len=${#line}
+        _box_visible_len "$line"
+        [[ $_BOX_VLEN -gt $max_len ]] && max_len=$_BOX_VLEN
     done <<< "$text"
 
     local inner=$((max_len + padding * 2))
@@ -98,7 +113,8 @@ draw_box_text() {
 
     # Content rows
     for line in "${lines[@]}"; do
-        local line_len=${#line}
+        _box_visible_len "$line"
+        local line_len=$_BOX_VLEN
         local right_pad=$((inner - padding - line_len))
         [[ "$right_pad" -lt 0 ]] && right_pad=0
         printf "%s%*s%s%*s%s\n" "$l" "$padding" "" "$line" "$right_pad" "" "$r"
@@ -152,7 +168,9 @@ draw_header() {
 draw_panel() {
     local style="${1:-single}"
     local color="${2:-}"
-    shift 2 2>/dev/null || true
+    # `shift 2` with one argument shifts nothing, which turned the style
+    # name into the panel's only line.
+    if [[ $# -ge 2 ]]; then shift 2; else shift $#; fi
 
     local -a lines=()
     if [[ $# -gt 0 ]]; then

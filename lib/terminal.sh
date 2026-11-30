@@ -12,9 +12,12 @@ _CLIFX_TERMINAL_LOADED=1
 hide_cursor() { printf '\033[?25l'; }
 show_cursor() { printf '\033[?25h'; }
 
-# Ensure cursor is restored on exit (idempotent — won't stack traps)
+# Restore the terminal on exit, including Ctrl-C: reset colors and
+# attributes, leave reverse video (flicker), show the cursor.
+# (idempotent — won't stack traps)
+_clifx_restore_terminal() { printf '\033[0m\033[?5l\033[?25h'; }
 if [[ -z "${_CLIFX_CURSOR_TRAP_SET:-}" ]]; then
-    trap 'show_cursor' EXIT
+    trap '_clifx_restore_terminal' EXIT
     _CLIFX_CURSOR_TRAP_SET=1
 fi
 

@@ -20,7 +20,7 @@ COLS=$TERM_COLS
 
 # Style: whisper — dim, slow, lowercase
 voice_whisper() {
-    local text="${1,,}"  # force lowercase
+    local text; text=$(to_lower "$1")  # force lowercase
     echo ""
     printf "  ${THEME_COOL_DIM}"
     for ((i=0; i<${#text}; i++)); do
@@ -40,7 +40,7 @@ voice_speak() {
 
 # Style: shout — inverted, fast, uppercase
 voice_shout() {
-    local text="${1^^}"  # force uppercase
+    local text; text=$(to_upper "$1")  # force uppercase
     echo ""
     printf "  \033[7m${THEME_WARN}${BOLD} "
     for ((i=0; i<${#text}; i++)); do
@@ -79,7 +79,8 @@ voice_corrupt() {
 # Style: fragment — broken across multiple lines with random indentation
 voice_fragment() {
     local text="$1"
-    local words=($text)
+    local -a words
+    read -r -a words <<< "$text"  # no glob expansion: "*" stays a word
     local fragments=()
     local current=""
 

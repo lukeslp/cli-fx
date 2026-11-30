@@ -19,6 +19,17 @@ _ollama_require() {
     command -v jq >/dev/null 2>&1 || { echo "ollama.sh: jq required" >&2; return 1; }
 }
 
+# Print a curl config line for the auth header (nothing when no key is set).
+# curl reads it with `-K <(...)`, so the key never appears on curl's command
+# line, where any local user could read it with `ps`.
+_ollama_auth_config() {
+    [ -n "${OLLAMA_API_KEY:-}" ] || return 0
+    local v="Authorization: Bearer ${OLLAMA_API_KEY}"
+    v=${v//\\/\\\\}
+    v=${v//\"/\\\"}
+    printf 'header = "%s"\n' "$v"
+}
+
 # Is the Ollama server reachable at all?
 ollama_health() {
     curl -s --max-time 3 "${_OLLAMA_URL}/api/tags" >/dev/null 2>&1
@@ -67,17 +78,12 @@ provider_chat() {
         --argjson msgs "$messages" \
         '{model: $model, messages: $msgs, stream: true}')
 
-    local auth_hdr=()
-    if [ -n "${OLLAMA_API_KEY:-}" ]; then
-        auth_hdr=(-H "Authorization: Bearer ${OLLAMA_API_KEY}")
-    fi
-
     # -N disables curl's output buffering so tokens stream immediately.
     # Read each NDJSON line, extract .message.content, emit without newline.
     curl -sN --max-time "$_OLLAMA_TIMEOUT" \
         -X POST "${_OLLAMA_URL}/api/chat" \
         -H "Content-Type: application/json" \
-        "${auth_hdr[@]}" \
+        -K <(_ollama_auth_config) \
         -d "$body" \
         | while IFS= read -r line; do
             [ -z "$line" ] && continue
@@ -117,13 +123,10 @@ ollama_oneshot() {
         --argjson msgs "$messages" \
         '{model: $model, messages: $msgs, stream: false}')
 
-    local auth_hdr=()
-    [ -n "${OLLAMA_API_KEY:-}" ] && auth_hdr=(-H "Authorization: Bearer ${OLLAMA_API_KEY}")
-
     curl -s --max-time "$_OLLAMA_TIMEOUT" \
         -X POST "${_OLLAMA_URL}/api/chat" \
         -H "Content-Type: application/json" \
-        "${auth_hdr[@]}" \
+        -K <(_ollama_auth_config) \
         -d "$body" \
         | jq -r '.message.content // .error // empty'
 }

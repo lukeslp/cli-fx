@@ -376,7 +376,6 @@ effect_credits() {
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
         ""
         "terminal visual effects library"
-        "by Luke Steuber"
         ""
         "MIT License"
         ""

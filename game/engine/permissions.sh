@@ -100,7 +100,7 @@ permissions_prompt() {
         read -r -p "  > " reply || reply=""
     fi
 
-    case "${reply,,}" in
+    case "$(printf '%s' "$reply" | tr '[:upper:]' '[:lower:]')" in
         y|yes)   echo "allow" ;;
         always)  permissions_set "$category" always; echo "allow" ;;
         never)   permissions_set "$category" never;  echo "deny" ;;

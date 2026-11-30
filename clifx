@@ -44,19 +44,24 @@ _discover_animations() {
         local name
         name=$(basename "$f" .txt)
         ANIM_NAMES+=("$name")
-        local frames max_w=0 max_h=0 cur_h=0
-        frames=$(grep -c "^--- Frame" "$f" 2>/dev/null || echo 0)
+        local frames max_w=0 max_h=0 cur_h=0 _seen=0 _whole=1
+        frames=$(grep -c "^--- Frame" "$f" 2>/dev/null) || frames=0
+        # Large files: measure the first frame only. Reading every line of the
+        # multi-megabyte files in Bash took ~30 s on each start.
+        [[ $(wc -c < "$f") -gt 262144 ]] && _whole=0
         while IFS= read -r _line; do
-            if [[ "$_line" == *"--- Frame"* ]]; then
+            if [[ "$_line" == "--- Frame"* ]]; then
+                _seen=$((_seen + 1))
+                [[ $_whole -eq 0 && $_seen -gt 1 ]] && break
                 (( cur_h > max_h )) && max_h=$cur_h
                 cur_h=0
-            else
-                cur_h=$((cur_h + 1))
-                local _measured="$_line"
-                # Strip ANSI escapes before measuring width
-                [[ "$_measured" == *$'\033['* ]] && _measured=$(printf '%s' "$_measured" | sed 's/\x1b\[[0-9;]*m//g')
-                (( ${#_measured} > max_w )) && max_w=${#_measured}
+                continue
             fi
+            cur_h=$((cur_h + 1))
+            local _measured="$_line"
+            # Strip ANSI escapes before measuring width
+            [[ "$_measured" == *$'\033['* ]] && _measured=$(_strip_ansi "$_measured")
+            (( ${#_measured} > max_w )) && max_w=${#_measured}
         done < "$f"
         (( cur_h > max_h )) && max_h=$cur_h
         ANIM_INFO+=("${frames}f ${max_w}x${max_h}")
@@ -83,16 +88,22 @@ SPEED_MULT=100
 COLOR_MODE="default"
 CUSTOM_CODE=""
 
-declare -A PRESET_CODES=(
-    [default]="default"
-    [cyan]="51"
-    [red]="196"
-    [purple]="141"
-    [white]="255"
-    [amber]="214"
-    [blue]="33"
-    [pink]="213"
-)
+# 256-color code for each preset (a case, not an associative array, so the
+# CLI runs on the bash 3.2 that macOS ships)
+preset_code() {
+    case "$1" in
+        default) echo "default" ;;
+        cyan)    echo "51" ;;
+        red)     echo "196" ;;
+        purple)  echo "141" ;;
+        white)   echo "255" ;;
+        amber)   echo "214" ;;
+        blue)    echo "33" ;;
+        pink)    echo "213" ;;
+        custom)  echo "$CUSTOM_CODE" ;;
+        *)       echo "" ;;
+    esac
+}
 PRESET_NAMES=("default" "cyan" "red" "purple" "white" "amber" "blue" "pink")
 
 sync_env() {
@@ -101,11 +112,7 @@ sync_env() {
         unset CLIFX_COLOR_FG CLIFX_COLOR_GLOW CLIFX_COLOR_DIM CLIFX_COLOR_ACCENT 2>/dev/null || true
     else
         local code
-        if [[ "$COLOR_MODE" == "custom" ]]; then
-            code="$CUSTOM_CODE"
-        else
-            code="${PRESET_CODES[$COLOR_MODE]}"
-        fi
+        code=$(preset_code "$COLOR_MODE")
         local esc="\033[38;5;${code}m"
         export CLIFX_COLOR_FG="$esc"
         export CLIFX_COLOR_GLOW="$esc"
@@ -116,7 +123,8 @@ sync_env() {
 
 get_display_color() {
     local name="$1"
-    local code="${PRESET_CODES[$name]:-}"
+    local code
+    code=$(preset_code "$name")
     if [[ "$code" == "default" || -z "$code" ]]; then
         echo '\033[38;5;48m'
     else
@@ -217,7 +225,8 @@ run_animation() {
         return 1
     fi
 
-    trap 'show_cursor; printf "\033[0m"' EXIT INT TERM
+    # Cursor and colors are restored by the EXIT trap in lib/terminal.sh;
+    # an INT trap here would swallow Ctrl-C and keep a loop=0 animation running.
     play_frames "$file" "$fps" "$loops"
 }
 
@@ -262,6 +271,7 @@ cmd_help() {
     printf "    ./clifx ${BOLD}play${RESET} <name> [fps] [loops]    Play a frame animation\n"
     printf "    ./clifx ${BOLD}convert${RESET} <file> [opts]         Convert GIF/video to terminal animation\n"
     printf "    ./clifx ${BOLD}game${RESET}                         Play the narrative game (Loop 1)\n"
+    printf "    ./clifx ${BOLD}interactive${RESET} <widget>         Keyboard widgets (counter/cursor/paint)\n"
     printf "    ./clifx ${BOLD}list${RESET}                         List everything available\n"
     printf "    ./clifx ${BOLD}help${RESET}                         This message\n"
     printf "\n"
@@ -470,7 +480,6 @@ pick_color() {
         if [[ "$val" =~ ^[0-9]+$ ]] && [[ "$val" -ge 0 ]] && [[ "$val" -le 255 ]]; then
             COLOR_MODE="custom"
             CUSTOM_CODE="$val"
-            PRESET_CODES[custom]="$val"
             printf "  preview: \033[38;5;${val}m██████${RESET}\n"
             sleep 1
         else
@@ -643,6 +652,11 @@ case "${1:-}" in
     game)
         shift
         CLIFX_ROOT="$CLIFX_DIR" exec bash "$CLIFX_DIR/game/clifx-game" "$@"
+        ;;
+    interactive)
+        shift
+        sync_env
+        exec bash "$CLIFX_DIR/scripts/interactive.sh" "$@"
         ;;
     *)
         # Try as an effect name

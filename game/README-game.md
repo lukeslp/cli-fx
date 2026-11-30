@@ -2,8 +2,8 @@
 
 A short narrative game that runs in your terminal. You run `./clifx game`
 expecting a demo; two seconds in, something interrupts, and a voice
-starts speaking through the corruption. It is an old navigation AI that
-has been drifting for a long time. It is glad to be here. It has a
+starts speaking through the corruption. It is an old ship's navigation
+program that has been drifting for a long time. It is glad to be here. It has a
 short time to say what it wants to say.
 
 Playtime: 15–25 minutes. Three scenes, three endings.
@@ -149,6 +149,9 @@ npm i -g bats    # once, if not installed
 bats tests/game/
 ```
 
+The engine runs on bash 3.2 (the macOS default) and newer, and needs
+`jq` and `curl`.
+
 111 tests cover every engine module. The full suite runs headless
 with no network, no API keys, no Ollama. Live tests for Ollama and
 Anthropic skip cleanly when those backends are not reachable.
@@ -172,5 +175,4 @@ a replayable arcade/roguelike, a long-form simulation, and a puzzle
 collection. All are designed to reuse the Loop 1 engine
 (state machine, scene loader, voice bridge, provider layer).
 
-See `docs/superpowers/specs/2026-04-19-clifx-game-loop1-design.md`
-for the full design rationale.
+See `docs/game-notes/loop1-design.md` for the full design rationale.

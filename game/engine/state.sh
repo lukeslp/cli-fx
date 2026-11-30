@@ -2,7 +2,7 @@
 # ============================================================================
 # game/engine/state.sh — Loop 1 game state manager
 # Persists per-session state to game/var/state.json. jq-driven, idempotent.
-# Schema documented in docs/superpowers/specs/2026-04-19-clifx-game-loop1-design.md
+# Schema documented in docs/game-notes/loop1-design.md
 # Structure borrowed from aivia's state.sh; simplified for jq-only environments.
 # ============================================================================
 

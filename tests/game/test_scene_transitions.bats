@@ -100,7 +100,7 @@ teardown() {
     run bash "$SCENE_SH" section awakening fallback_lines
     [ "$status" -eq 0 ]
     lines=$(printf '%s\n' "$output" | grep -v '^[[:space:]]*$' | wc -l)
-    [ "$lines" = "2" ]
+    [ "$lines" -eq 2 ]  # BSD wc pads the count with spaces
 }
 
 @test "scene_get_section returns empty for missing section" {

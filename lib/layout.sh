@@ -8,6 +8,7 @@
 #          manual cursor math.
 #
 # Depends: core.sh, style.sh, terminal.sh, box.sh
+# Requires Bash 4 or newer for associative arrays. Optional; unused by CLI.
 #
 # Key concepts:
 #   Panel:   A named rectangular region (x, y, w, h) in terminal coordinates.

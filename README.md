@@ -4,9 +4,6 @@ Terminal visual effects in pure Bash. A variety of nonsense including glitch was
 
 No dependencies. No build step. Just `source` and go.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Bash 3.2+](https://img.shields.io/badge/bash-3.2%2B-green.svg)
-
 ---
 
 <p align="center">
@@ -22,12 +19,12 @@ git clone https://github.com/lukeslp/cli-fx.git
 cd cli-fx
 ```
 
-Or grab just the parts you need — every file is self-contained once you have `lib/core.sh`.
+Or grab just the parts you need; every file is self-contained once you have `lib/core.sh`.
 
 ## Quick Start
 
 ```bash
-# Interactive TUI — browse effects, voices, animations with speed/color controls
+# Interactive TUI; browse effects, voices, animations with speed/color controls
 ./clifx
 
 # Run any effect directly
@@ -172,6 +169,8 @@ Designed for standard 80x24 terminals. No cropping needed.
 
 Need large terminals (100+ columns). Automatically center-cropped to fit smaller viewports.
 
+The six full-size files below are third-party imports from source archives in commit `ed01675`. Their original sources and license permissions are unverified, so I cannot confirm redistribution rights. The project MIT license does not establish permissions for these files.
+
 | Animation | Size | Frames |
 |-----------|------|--------|
 | `gears` | 100x51 | 501 |
@@ -202,7 +201,7 @@ Drop a `.txt` file into `ascii-animations/` and the TUI picks it up automaticall
 
 ## GIF/Video Converter
 
-Convert GIF or video files to colored terminal animations. Uses Unicode half-block characters (`▀`) with true-color ANSI — each character cell renders 2 vertical pixels.
+Convert GIF or video files to colored terminal animations. Uses Unicode half-block characters (`▀`) with true-color ANSI; each character cell renders 2 vertical pixels.
 
 ```bash
 # Convert a GIF (fits inside 40x20 characters, keeping its shape)
@@ -237,7 +236,11 @@ source_lib style terminal text animation progress box divider ascii
 source_theme default
 ```
 
-`core.sh` must be sourced first — it bootstraps the loader. After that, pick what you need.
+`core.sh` must be sourced first; it bootstraps the loader. After that, pick what you need.
+
+The optional `lib/layout.sh` module requires Bash 4 or newer because it uses associative arrays. It is not loaded by the CLI.
+
+`scripts/manifest_data.sh`, `scripts/manifest_physics.sh`, and `scripts/manifest_hybrid.sh` are optional library modules. They are not loaded or dispatched by the CLI. Source them explicitly after their dependencies listed in each file. The hybrid module uses Python 3 when available and needs the atmosphere and spatial modules for its Bash fallbacks.
 
 <details>
 <summary><strong>Text Rendering</strong></summary>
@@ -391,9 +394,10 @@ Theme variables: `THEME_FG`, `THEME_DIM`, `THEME_GLOW`, `THEME_ACCENT`, `THEME_W
 
 1. Pick the right `scripts/manifest_*.sh` module (or create a new one)
 2. Add an include guard: `[[ -n "${_CLIFX_MANIFEST_YOURMOD_LOADED:-}" ]] && return 0`
-3. Write your `effect_name()` function — use `hide_cursor`/`show_cursor`, reference `ROWS`/`COLS`
+3. Write your `effect_name()` function; use `hide_cursor`/`show_cursor`, reference `ROWS`/`COLS`
 4. Add a dispatch case in `scripts/manifest.sh`
 5. Add to `clifx`'s `ALL_EFFECTS` array and `run_effect()` case block
+6. If creating a module, add it to the explicit module load lists in `clifx` and `scripts/manifest.sh`
 
 ## Adding Animations
 
@@ -415,4 +419,4 @@ Or convert from GIF/video:
 
 ## License
 
-MIT — [Luke Steuber](https://lukesteuber.com)
+The project code is licensed under [MIT](LICENSE). The six third-party full-size animations listed above have unverified licenses.

@@ -201,6 +201,51 @@ teardown() {
 
 # --- End-to-end request flow ----------------------------------------------
 
+# Exercise the driver's redirections with real permission and state modules.
+# A stub git command checks that consent was visible before any identity read.
+_run_driver_enrichment() {
+    mkdir -p "$TEST_TMP/game/engine" "$TEST_TMP/bin"
+    cp "$CLIFX_ROOT"/game/engine/{state,scene,enrich,permissions}.sh "$TEST_TMP/game/engine/"
+    cp -R "$CLIFX_ROOT/game/content" "$TEST_TMP/game/"
+    : > "$TEST_TMP/game/engine/voice.sh"
+    cat > "$TEST_TMP/bin/git" <<'STUB'
+#!/usr/bin/env bash
+grep -q 'allow? (y/n/always/never)' "$TEST_TMP/consent.err" || exit 1
+echo read >> "$TEST_TMP/identity-reads"
+case "$2" in
+    user.name) echo 'Test Player' ;;
+    user.email) echo 'player@example.invalid' ;;
+esac
+STUB
+    chmod +x "$TEST_TMP/bin/git"
+    export TEST_TMP
+    CLIFX_ROOT="$TEST_TMP" PATH="$TEST_TMP/bin:$PATH" bash -c '
+        source "$1" help >/dev/null
+        bash "$ENGINE/state.sh" init
+        bash "$ENGINE/scene.sh" apply awakening
+        handle_enrichment '\''<<ENRICH>>{"ask":"identity","reason":"may i know your name?"}<<END>>'\'' >/dev/null
+    ' _ "$CLIFX_ROOT/game/clifx-game" > "$TEST_TMP/consent.out" 2> "$TEST_TMP/consent.err"
+}
+
+@test "driver shows consent on stderr before an allowed identity read" {
+    export CLIFX_GAME_PERMS_ANSWER=y
+    _run_driver_enrichment
+    grep -q 'may i know your name?' "$TEST_TMP/consent.err"
+    [ ! -s "$TEST_TMP/consent.out" ]
+    [ -s "$TEST_TMP/identity-reads" ]
+    jq -e '.enrichment.identity == "Test Player (player@example.invalid)"' \
+        "$TEST_TMP/game/var/state.json" >/dev/null
+}
+
+@test "driver shows consent and performs no identity read on denial" {
+    export CLIFX_GAME_PERMS_ANSWER=n
+    _run_driver_enrichment
+    grep -q 'allow? (y/n/always/never)' "$TEST_TMP/consent.err"
+    [ ! -s "$TEST_TMP/consent.out" ]
+    [ ! -e "$TEST_TMP/identity-reads" ]
+    jq -e '.enrichment.identity == "declined"' "$TEST_TMP/game/var/state.json" >/dev/null
+}
+
 @test "permissions_request on allow runs enrichment and records result" {
     export CLIFX_GAME_PERMS_ANSWER=y
     run bash "$PERMS_SH" request identity "reason"

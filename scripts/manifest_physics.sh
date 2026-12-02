@@ -12,7 +12,8 @@
 #   effect_fountain        — Continuous upward particle fountain
 #   effect_shockwave       — Expanding ring shockwave from center
 #
-# Sourced by manifest.sh — do not run directly.
+# Optional library module; source after core, style, terminal and the theme.
+# Not loaded or dispatched by the CLI. Do not run directly.
 # ============================================================================
 
 [[ -n "${_CLIFX_MANIFEST_PHYSICS_LOADED:-}" ]] && return 0

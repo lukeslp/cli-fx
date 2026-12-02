@@ -20,8 +20,8 @@ source "$SCRIPT_DIR/../lib/core.sh"
 source_lib style terminal text animation ascii
 source_theme default
 
-# Source effect modules
-for _ef in "$SCRIPT_DIR"/manifest_*.sh; do
+# Load only modules with CLI dispatch. Other manifests are opt-in libraries.
+for _ef in "$SCRIPT_DIR"/manifest_{atmosphere,corruption,spatial,theater}.sh; do
     [ -f "$_ef" ] && source "$_ef"
 done
 

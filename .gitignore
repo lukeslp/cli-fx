@@ -2,6 +2,13 @@
 *.zip
 .claude/
 
+# Python helpers and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
 # Game runtime state — ephemeral per play session
 game/var/state.json
 game/var/permissions.json

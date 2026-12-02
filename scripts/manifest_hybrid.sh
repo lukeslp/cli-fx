@@ -8,7 +8,9 @@
 #          the pure-Bash implementation if Python is not present.
 #
 # Effects: plasma_hd, rain_hd
-# Sourced by manifest.sh — do not run directly.
+# Optional library module; source after core, style, terminal, the theme and
+# manifest_atmosphere.sh / manifest_spatial.sh for the Bash fallbacks.
+# Not loaded or dispatched by the CLI. Do not run directly.
 # ============================================================================
 
 [[ -n "${_CLIFX_MANIFEST_HYBRID_LOADED:-}" ]] && return 0

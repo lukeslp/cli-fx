@@ -14,7 +14,8 @@
 #   effect_proc_heatmap    — Process CPU heatmap (top N processes)
 #   effect_sysinfo_panel   — Full-screen system dashboard
 #
-# Sourced by manifest.sh — do not run directly.
+# Optional library module; source after core, style, terminal and the theme.
+# Not loaded or dispatched by the CLI. Do not run directly.
 # ============================================================================
 
 [[ -n "${_CLIFX_MANIFEST_DATA_LOADED:-}" ]] && return 0

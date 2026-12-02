@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-**clifx** is a pure Bash terminal visual effects library. It provides building blocks for character-by-character text rendering, full-screen animations, glitch/corruption effects, and themed text styling — designed for interactive terminal experiences, games, and CLI tools.
+**clifx** is a pure Bash terminal visual effects library. It provides building blocks for character-by-character text rendering, full-screen animations, glitch/corruption effects, and themed text styling; designed for interactive terminal experiences, games, and CLI tools.
 
 No build step. No dependencies beyond Bash 3.2+ (the macOS default) and a terminal that supports 256-color ANSI. `convert` needs Python 3 + Pillow; `game` needs `jq` and `curl`.
 
@@ -57,8 +57,8 @@ Set `CLIFX_SPEED_MULT` env var (percentage: 50 = 2x faster, 200 = 2x slower). Al
 ## Animation Size Control
 
 Animations come in two sizes:
-- **Compact** (`mini-*`): 30-36w x 14-18h — fit standard 80x24 terminals
-- **Full-size**: 100-160w x 51-81h — need large terminals or get center-cropped
+- **Compact** (`mini-*`): 30-36w x 14-18h; fit standard 80x24 terminals
+- **Full-size**: 100-160w x 51-81h; need large terminals or get center-cropped
 
 Force a max viewport with env vars:
 ```bash
@@ -92,7 +92,7 @@ Requires: Python 3, Pillow (`pip install Pillow`), ffmpeg (for video files).
 
 ### Source Order Matters
 
-`lib/core.sh` must be sourced first — it sets up `CLIFX_LIB_DIR`, terminal dimensions, `sleep_ms()`, and the `source_lib`/`source_theme` loader functions. All other lib files use include guards (`_CLIFX_*_LOADED`).
+`lib/core.sh` must be sourced first; it sets up `CLIFX_LIB_DIR`, terminal dimensions, `sleep_ms()`, and the `source_lib`/`source_theme` loader functions. All other lib files use include guards (`_CLIFX_*_LOADED`).
 
 ```
 clifx                ← top-level CLI: interactive TUI (no args) or direct commands
@@ -112,21 +112,20 @@ lib/core.sh          ← source this first (bootstrap, constants, sleep_ms, sour
 │
 theme/default.sh     ← default color palette + frame characters (overridable via CLIFX_COLOR_*)
 │
-ascii-animations/    ← frame-delimited animation files (.txt) — spiral, gears, cube, bauhaus, ironman
+ascii-animations/    ← frame-delimited animation files (.txt); spiral, gears, cube, bauhaus, ironman
 │
-scripts/manifest.sh          ← effect dispatcher (auto-sources every scripts/manifest_*.sh on startup)
+scripts/manifest.sh          ← effect dispatcher (loads the four CLI effect modules on startup)
 ├── scripts/manifest_corruption.sh ← screen_tear, scanlines, chromatic_aberration, signal_noise, datamosh
 ├── scripts/manifest_spatial.sh    ← rain, spiral, ripple, orbit
 ├── scripts/manifest_theater.sh    ← hex_dump, waveform, process_tree
 ├── scripts/manifest_atmosphere.sh ← vignette, plasma, breathe, afterimage, typewriter_rewind
-├── scripts/manifest_data.sh       ← cpu_sparkline, mem_bars, disk_bars, net_monitor, proc_heatmap, sysinfo_panel (⚠ not yet dispatched)
-├── scripts/manifest_physics.sh    ← particles, gravity_text, explosion, fountain, shockwave (⚠ not yet dispatched)
-└── scripts/manifest_hybrid.sh     ← plasma_hd, rain_hd — Python-accelerated via tools/effects/*.py, fall back to Bash (⚠ not yet dispatched)
+├── scripts/manifest_data.sh       ← cpu_sparkline, mem_bars, disk_bars, net_monitor, proc_heatmap, sysinfo_panel (optional library module; not loaded by the CLI)
+├── scripts/manifest_physics.sh    ← particles, gravity_text, explosion, fountain, shockwave (optional library module; not loaded by the CLI)
+└── scripts/manifest_hybrid.sh     ← plasma_hd, rain_hd; Python-accelerated via tools/effects/*.py, fall back to Bash (optional library module; not loaded by the CLI)
 │
 scripts/voice.sh         ← text voice renderer (whisper, speak, shout, corrupt, fragment, clear)
 scripts/play.sh          ← standalone frame animation player (cleanup comes from the EXIT trap in lib/terminal.sh)
-scripts/interactive.sh   ← iloop_* widget launcher (counter, cursor, paint) — wired to `./clifx interactive`
-scripts/tester.sh        ← legacy interactive tester (superseded by ./clifx; uses declare -A, bash 4+ only)
+scripts/interactive.sh   ← iloop_* widget launcher (counter, cursor, paint); wired to `./clifx interactive`
 │
 tools/gif2term.py        ← GIF/video to terminal converter (Python 3 + Pillow)
 tools/gen_small_anims.py ← generator for procedural compact animations
@@ -137,15 +136,9 @@ game/                    ← `./clifx game`: narrative game on top of clifx (see
 demos/record.sh          ← script that renders SVG demo reels (demos/*.svg) via terminal-to-svg capture
 ```
 
-### ⚠ Unwired Effect Modules
+### Optional Effect Modules
 
-`manifest_data.sh`, `manifest_physics.sh`, and `manifest_hybrid.sh` are auto-sourced by the `for _ef in manifest_*.sh` loop, so their `effect_*` functions are **defined** but there is no `case` entry in `scripts/manifest.sh` and no `EFFECTS_*` array in `clifx` referencing them. To expose one of these effects end-to-end you must:
-
-1. Add a `case` arm in `scripts/manifest.sh` mapping the effect name to its function
-2. Add the name to an `EFFECTS_*` array in `clifx` (or create a new category array and append to `ALL_EFFECTS`)
-3. Add a `run_effect()` case arm in `clifx`
-
-Calling `./clifx particles` today falls through to the "unknown effect" branch even though `effect_particles` exists.
+`manifest_data.sh`, `manifest_physics.sh`, and `manifest_hybrid.sh` are opt-in library modules. The CLI and `scripts/manifest.sh` load only the atmosphere, corruption, spatial, and theater modules. Optional modules can be sourced explicitly after the dependencies listed in their headers; their `effect_*` functions have no CLI dispatch.
 
 ### How to Source the Library
 
@@ -158,7 +151,7 @@ source_theme default                       # load default color theme
 
 ### Theme System
 
-Theme colors are overridable via env vars (`CLIFX_COLOR_FG`, `CLIFX_COLOR_GLOW`, `CLIFX_COLOR_DIM`, `CLIFX_COLOR_ACCENT`). The tester uses this to preview effects in different color schemes. Theme files live in `theme/` and are loaded via `source_theme`.
+Theme colors are overridable via env vars (`CLIFX_COLOR_FG`, `CLIFX_COLOR_GLOW`, `CLIFX_COLOR_DIM`, `CLIFX_COLOR_ACCENT`). The CLI uses this to preview effects in different color schemes. Theme files live in `theme/` and are loaded via `source_theme`.
 
 Theme vars: `THEME_FG`, `THEME_DIM`, `THEME_GLOW`, `THEME_ACCENT`, `THEME_WARN`, `THEME_BG`.
 
@@ -177,18 +170,19 @@ Theme vars: `THEME_FG`, `THEME_DIM`, `THEME_GLOW`, `THEME_ACCENT`, `THEME_WARN`,
 
 1. Pick the right `manifest_*.sh` module (or create a new one following the naming pattern)
 2. Add an include guard at the top: `[[ -n "${_CLIFX_MANIFEST_YOURMODULE_LOADED:-}" ]] && return 0`
-3. Define `effect_yourname()` — use `hide_cursor`/`show_cursor`, reference `ROWS`/`COLS`
+3. Define `effect_yourname()`; use `hide_cursor`/`show_cursor`, reference `ROWS`/`COLS`
 4. Add a dispatch entry in `manifest.sh`'s `case` block and `help` output
 5. Add to `clifx`'s `ALL_EFFECTS` array and `run_effect()` case block (for interactive TUI + direct CLI)
+6. If creating a module, add it to the explicit module load lists in `clifx` and `scripts/manifest.sh`
 
 ### Adding New Animations
 
 Drop a `--- Frame N ---` delimited `.txt` file into `ascii-animations/`. The `./clifx` TUI auto-discovers it. Frames are automatically center-cropped to fit the terminal viewport via `_crop_frame()` in `lib/ascii.sh`.
 
 Naming convention determines TUI grouping:
-- `mini-*` — compact procedural animations (grouped under "compact")
-- `term-*` — converted from GIF/video via `gif2term.py`, contain ANSI color codes (also "compact")
-- Everything else — "full-size" category
+- `mini-*`; compact procedural animations (grouped under "compact")
+- `term-*`; converted from GIF/video via `gif2term.py`, contain ANSI color codes (also "compact")
+- Everything else; "full-size" category
 
 ### Animation File Types
 
@@ -201,14 +195,14 @@ There are two distinct formats in `ascii-animations/`:
 
 ### Key Conventions
 
-- All timing uses `sleep_ms` (never raw `sleep` for sub-second delays) — this ensures speed multiplier works
+- All timing uses `sleep_ms` (never raw `sleep` for sub-second delays); this ensures speed multiplier works
 - Stay bash 3.2 compatible in the CLI path: no `declare -A`, `${var,,}`/`${var^^}` (use `to_lower`/`to_upper`), `local -n`, fractional `read -t`, or `source <(...)`
 - Terminal cleanup lives in the EXIT trap in `lib/terminal.sh` (cursor, colors, reverse video). Don't add INT traps that return without exiting; they swallow Ctrl-C
 - Effects must call `hide_cursor` at start and `show_cursor` before return
 - Terminal dimensions: use `ROWS` and `COLS` (aliased from `TERM_ROWS`/`TERM_COLS`)
 - Theme colors: use `THEME_FG`, `THEME_DIM`, `THEME_GLOW`, `THEME_ACCENT`, `THEME_WARN` from current theme
 - Frame characters come from `FRAME_CHAR_SET` array; use `random_frame_char()` to pick one
-- `manifest_*.sh` files are sourced by `manifest.sh` — they should not be run directly
+- The four CLI effect modules are sourced by `manifest.sh`; optional manifests must be sourced explicitly. They should not be run directly
 - The `clifx` CLI dispatches via a `case` block: `voice`, `play`, `convert`, `game`, `interactive`, `list`, `help` are named commands; anything else is tried as an effect name via `run_effect()`
 - Animation discovery measures only the first frame of files over 256 KB, so startup stays under a second
-- The TUI animation menu displays in a custom order (compact first, then full-size) using `_anim_order` index mapping — selection numbers don't map 1:1 to `ANIM_NAMES` array indices
+- The TUI animation menu displays in a custom order (compact first, then full-size) using `_anim_order` index mapping; selection numbers don't map 1:1 to `ANIM_NAMES` array indices

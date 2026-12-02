@@ -124,7 +124,7 @@ handle_enrichment() {
         return 0
     fi
 
-    bash "$ENGINE/permissions.sh" request "$ask" "$reason" 2>/dev/null || true
+    bash "$ENGINE/permissions.sh" request "$ask" "$reason" || true
 }
 
 # -----------------------------------------------------------------------------

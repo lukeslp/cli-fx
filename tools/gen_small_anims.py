@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Generate compact ASCII animations sized for standard terminals (40w x 20h)."""
+"""Generate procedural animations; use --replacements for the legacy filenames."""
 
+import argparse
 import math
 import os
 
@@ -12,15 +13,18 @@ def write_anim(name, frames):
     with open(path, 'w') as f:
         for i, frame in enumerate(frames, 1):
             f.write(f'--- Frame {i} ---\n')
+            if i == len(frames):
+                frame = frame.rstrip('\n')
             f.write(frame)
             if not frame.endswith('\n'):
                 f.write('\n')
     print(f'  {name}.txt: {len(frames)} frames')
 
 
-def gen_mini_spinner():
-    """Small rotating spinner/gear — 20w x 10h, 12 frames."""
-    W, H = 20, 10
+def gen_mini_spinner(name='mini-spinner', width=20, height=10):
+    """Generate a rotating spoke wheel, with 12 frames."""
+    W, H = width, height
+    radius = 3.5 * min(W / 20, H / 10)
     frames = []
     chars = '|/-\\'
     dots = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
@@ -33,9 +37,10 @@ def gen_mini_spinner():
         grid = [[' '] * W for _ in range(H)]
 
         # Draw circle
-        for a in range(60):
-            aa = a * (2 * math.pi / 60)
-            r = 3.5
+        points = max(60, int(60 * radius / 3.5))
+        for a in range(points):
+            aa = a * (2 * math.pi / points)
+            r = radius
             x = int(cx + r * math.cos(aa))
             y = int(cy + r * math.sin(aa) * 0.5)
             if 0 <= x < W and 0 <= y < H:
@@ -44,11 +49,11 @@ def gen_mini_spinner():
         # Draw rotating spokes
         for spoke in range(3):
             sa = angle + spoke * (2 * math.pi / 3)
-            for d in range(1, 4):
+            for d in range(1, int(radius) + 1):
                 x = int(cx + d * math.cos(sa))
                 y = int(cy + d * math.sin(sa) * 0.5)
                 if 0 <= x < W and 0 <= y < H:
-                    grid[y][x] = '░' if d < 3 else '▒'
+                    grid[y][x] = '░' if d < int(radius) else '▒'
 
         # Center hub
         grid[cy][cx] = '◉'
@@ -56,12 +61,12 @@ def gen_mini_spinner():
         lines = [''.join(row).rstrip() for row in grid]
         frames.append('\n'.join(lines))
 
-    write_anim('mini-spinner', frames)
+    write_anim(name, frames)
 
 
-def gen_mini_cube():
-    """Rotating wireframe cube — 30w x 16h, 24 frames."""
-    W, H = 30, 16
+def gen_mini_cube(name='mini-cube', width=30, height=16):
+    """Generate a rotating wireframe cube, with 24 frames."""
+    W, H = width, height
     frames = []
 
     # 3D cube vertices
@@ -90,8 +95,8 @@ def gen_mini_cube():
             z3 = y * math.sin(angle_x) + z2 * math.cos(angle_x)
             # Perspective
             scale = 5.0 / (3.0 + z3)
-            sx = int(W // 2 + x2 * scale * 6)
-            sy = int(H // 2 + y2 * scale * 3)
+            sx = int(W // 2 + x2 * scale * 6 * (W / 30))
+            sy = int(H // 2 + y2 * scale * 3 * (H / 16))
             return sx, sy, z3
 
         grid = [[' '] * W for _ in range(H)]
@@ -120,12 +125,12 @@ def gen_mini_cube():
         lines = [''.join(row).rstrip() for row in grid]
         frames.append('\n'.join(lines))
 
-    write_anim('mini-cube', frames)
+    write_anim(name, frames)
 
 
-def gen_mini_wave():
-    """Sine wave animation — 36w x 14h, 16 frames."""
-    W, H = 36, 14
+def gen_mini_wave(name='mini-wave', width=36, height=14):
+    """Generate overlapping sine waves, with 16 frames."""
+    W, H = width, height
     frames = []
 
     for t in range(16):
@@ -134,8 +139,8 @@ def gen_mini_wave():
 
         for x in range(W):
             # Two overlapping waves
-            y1 = int(H // 2 + 4 * math.sin(x * 0.3 + phase))
-            y2 = int(H // 2 + 3 * math.sin(x * 0.2 - phase * 0.7))
+            y1 = int(H // 2 + 4 * (H / 14) * math.sin(x * (36 / W) * 0.3 + phase))
+            y2 = int(H // 2 + 3 * (H / 14) * math.sin(x * (36 / W) * 0.2 - phase * 0.7))
 
             if 0 <= y1 < H:
                 grid[y1][x] = '█'
@@ -151,12 +156,12 @@ def gen_mini_wave():
         lines = [''.join(row).rstrip() for row in grid]
         frames.append('\n'.join(lines))
 
-    write_anim('mini-wave', frames)
+    write_anim(name, frames)
 
 
-def gen_mini_spiral():
-    """Spiral pattern — 30w x 16h, 20 frames."""
-    W, H = 30, 16
+def gen_mini_spiral(name='mini-spiral', width=30, height=16):
+    """Generate a procedural spiral pattern, with 20 frames."""
+    W, H = width, height
     frames = []
     chars = ' ·░▒▓█'
 
@@ -182,12 +187,12 @@ def gen_mini_spiral():
         lines = [''.join(row).rstrip() for row in grid]
         frames.append('\n'.join(lines))
 
-    write_anim('mini-spiral', frames)
+    write_anim(name, frames)
 
 
-def gen_mini_pulse():
-    """Expanding/contracting rings — 30w x 16h, 16 frames."""
-    W, H = 30, 16
+def gen_mini_pulse(name='mini-pulse', width=30, height=16):
+    """Generate expanding and contracting rings, with 16 frames."""
+    W, H = width, height
     frames = []
 
     for t in range(16):
@@ -197,11 +202,11 @@ def gen_mini_pulse():
 
         for ring in range(4):
             r = 1.5 + ring * 1.8 + 0.8 * math.sin(phase + ring * 0.8)
-            points = max(20, int(r * 12))
+            points = max(20, int(r * 12)) * max(1, math.ceil(min(W / 30, H / 16)))
             for p in range(points):
                 a = p * (2 * math.pi / points)
-                x = int(cx + r * math.cos(a) * 2)  # wider for aspect ratio
-                y = int(cy + r * math.sin(a))
+                x = int(cx + r * math.cos(a) * 2 * (W / 30))
+                y = int(cy + r * math.sin(a) * (H / 16))
                 if 0 <= x < W and 0 <= y < H:
                     depth = (ring + 1) / 4
                     if depth > 0.75:
@@ -220,7 +225,7 @@ def gen_mini_pulse():
         lines = [''.join(row).rstrip() for row in grid]
         frames.append('\n'.join(lines))
 
-    write_anim('mini-pulse', frames)
+    write_anim(name, frames)
 
 
 def gen_mini_matrix():
@@ -273,11 +278,27 @@ def gen_mini_matrix():
 
 
 if __name__ == '__main__':
-    print('Generating compact animations...')
-    gen_mini_spinner()
-    gen_mini_cube()
-    gen_mini_wave()
-    gen_mini_spiral()
-    gen_mini_pulse()
-    gen_mini_matrix()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--replacements', action='store_true',
+                        help='generate original patterns for the eight legacy animation filenames')
+    args = parser.parse_args()
+    if args.replacements:
+        # These patterns use only the procedural geometry above, with no input assets.
+        # Retain legacy filenames so existing play commands continue to resolve.
+        gen_mini_spinner('gears', 100, 51)
+        gen_mini_pulse('ironman', 100, 51)
+        gen_mini_cube('cube', 100, 51)
+        gen_mini_cube('cube-alt', 160, 81)
+        gen_mini_wave('bauhaus', 100, 51)
+        gen_mini_spiral('spiral', 160, 81)
+        gen_mini_cube('mini-smallcube', 40, 21)
+        gen_mini_spiral('mini-smallspiral', 40, 21)
+    else:
+        print('Generating compact animations...')
+        gen_mini_spinner()
+        gen_mini_cube()
+        gen_mini_wave()
+        gen_mini_spiral()
+        gen_mini_pulse()
+        gen_mini_matrix()
     print('Done.')

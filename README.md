@@ -151,8 +151,8 @@ Designed for standard 80x24 terminals. No cropping needed.
 
 | Animation | Size | Frames | Description |
 |-----------|------|--------|-------------|
-| `mini-smallcube` | 40x21 | 121 | Rotating 3D cube in block characters |
-| `mini-smallspiral` | 40x21 | 15 | Spiral pattern |
+| `mini-smallcube` | 40x21 | 24 | Procedural wireframe cube |
+| `mini-smallspiral` | 40x21 | 20 | Procedural spiral pattern |
 | `mini-cube` | 30x16 | 24 | Wireframe cube |
 | `mini-spiral` | 30x15 | 20 | Procedural spiral |
 | `mini-wave` | 36x14 | 16 | Overlapping sine waves |
@@ -169,16 +169,22 @@ Designed for standard 80x24 terminals. No cropping needed.
 
 Need large terminals (100+ columns). Automatically center-cropped to fit smaller viewports.
 
-The six full-size files below are third-party imports from source archives in commit `ed01675`. Their original sources and license permissions are unverified, so I cannot confirm redistribution rights. The project MIT license does not establish permissions for these files.
+I generate the six full-size animations below and the two compact variants, `mini-smallcube` and `mini-smallspiral`, from the procedural geometry in [`tools/gen_small_anims.py`](tools/gen_small_anims.py). These original patterns use the project's MIT license and require no source images or animation archives. I keep the legacy filenames for existing play commands; `ironman` displays abstract rings.
 
-| Animation | Size | Frames |
-|-----------|------|--------|
-| `gears` | 100x51 | 501 |
-| `ironman` | 100x51 | 250 |
-| `cube` | 100x51 | 121 |
-| `cube-alt` | 160x81 | 121 |
-| `bauhaus` | 100x51 | 84 |
-| `spiral` | 160x81 | 15 |
+| Animation | Canvas | Frames | Description |
+|-----------|--------|--------|-------------|
+| `gears` | 100x51 | 12 | Rotating spoke wheel |
+| `ironman` | 100x51 | 16 | Expanding and contracting rings |
+| `cube` | 100x51 | 24 | Rotating wireframe cube |
+| `cube-alt` | 160x81 | 24 | Larger wireframe cube |
+| `bauhaus` | 100x51 | 16 | Overlapping sine waves |
+| `spiral` | 160x81 | 20 | Procedural spiral pattern |
+
+Regenerate these eight files with Python 3 and its standard library:
+
+```bash
+python3 tools/gen_small_anims.py --replacements
+```
 
 ### Animation File Format
 
@@ -419,4 +425,4 @@ Or convert from GIF/video:
 
 ## License
 
-The project code is licensed under [MIT](LICENSE). The six third-party full-size animations listed above have unverified licenses.
+The project code and procedural animations are licensed under [MIT](LICENSE).

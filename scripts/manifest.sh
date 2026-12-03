@@ -353,9 +353,9 @@ effect_fake_install() {
         done
 
         if [ "$i" -eq $((${#packages[@]} - 1)) ]; then
-            sleep 2
+            sleep_ms 2000
             printf " ${THEME_COOL}${BOLD}installed.${RESET}\n"
-            sleep 1
+            sleep_ms 1000
         else
             printf " ${THEME_STEEL_DIM}✓${RESET}\n"
         fi

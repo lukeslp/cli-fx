@@ -109,7 +109,10 @@ setup() {
 }
 
 @test "provider_chat returns error when Ollama unreachable" {
+    # The provider reads OLLAMA_URL once, when it is sourced, so point it at an
+    # unused port first; setting it afterwards left a real local server in play.
+    OLLAMA_URL="http://127.0.0.1:1"
     source "$OLLAMA_SH"
-    OLLAMA_URL="http://127.0.0.1:1" run provider_chat "sys" "[]" "hi"
+    run provider_chat "sys" "[]" "hi"
     [ "$status" -ne 0 ]
 }

@@ -198,6 +198,11 @@ def convert(input_path, width=60, height=22, output_name=None,
 
     ext = os.path.splitext(input_path)[1].lower()
     basename = os.path.splitext(os.path.basename(input_path))[0]
+    if output_name is None:
+        output_name = f"term-{basename}"
+    if not output_name or output_name == '.' or any(c in output_name for c in ('/', '\\', '..', '\0')):
+        print(f"Error: Output name must be a plain filename: {output_name!r}", file=sys.stderr)
+        return 1
 
     print(f"Loading {input_path}...")
 
@@ -245,9 +250,6 @@ def convert(input_path, width=60, height=22, output_name=None,
         print("--- End Preview ---\n")
 
     # Write output
-    if output_name is None:
-        output_name = f"term-{basename}"
-
     os.makedirs(ANIM_DIR, exist_ok=True)
     output_path = os.path.join(ANIM_DIR, f"{output_name}.txt")
 

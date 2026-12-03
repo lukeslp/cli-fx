@@ -68,7 +68,7 @@ def extract_frames_gif(path, max_frames=None):
             composited = Image.alpha_composite(bg, frame)
             frames.append(composited.convert("RGB"))
 
-            duration = img.info.get('duration', 100)  # ms per frame
+            duration = img.info.get('duration') or 100  # ms per frame
             durations.append(duration)
 
             if max_frames and len(frames) >= max_frames:

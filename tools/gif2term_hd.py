@@ -316,7 +316,7 @@ def extract_frames_gif(path: str, max_frames: Optional[int],
             composited = composite_on_bg(frame, bg_color)
             frames.append(composited)
 
-            duration = img.info.get('duration', 100)
+            duration = img.info.get('duration') or 100
             durations.append(duration)
 
             if max_frames and len(frames) >= max_frames:

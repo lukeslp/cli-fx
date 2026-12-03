@@ -118,8 +118,12 @@ truncate_text() {
     local max_len=$2
     local suffix="${3:-...}"
 
-    if [[ ${#text} -le "$max_len" ]]; then
+    if [[ "$max_len" -le 0 ]]; then
+        return 0
+    elif [[ ${#text} -le "$max_len" ]]; then
         printf "%s" "$text"
+    elif [[ "$max_len" -le ${#suffix} ]]; then
+        printf "%s" "${suffix:0:$max_len}"
     else
         local cut_len=$((max_len - ${#suffix}))
         printf "%s%s" "${text:0:$cut_len}" "$suffix"

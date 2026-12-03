@@ -103,12 +103,12 @@ wrap_text() {
         elif [[ $(( ${#line} + 1 + ${#word} )) -le "$width" ]]; then
             line="$line $word"
         else
-            echo "$line"
+            printf '%s\n' "$line"
             line="$word"
         fi
     done
     [[ "$shell_flags" == *f* ]] || set +f
-    [[ -n "$line" ]] && echo "$line"
+    [[ -n "$line" ]] && printf '%s\n' "$line"
 }
 
 # --- Truncate with suffix ---

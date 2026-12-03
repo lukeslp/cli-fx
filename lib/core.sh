@@ -129,5 +129,5 @@ random_int() {
 # Usage: random_choice "${array[@]}"
 random_choice() {
     local arr=("$@")
-    echo "${arr[$((RANDOM % ${#arr[@]}))]}"
+    printf '%s\n' "${arr[$((RANDOM % ${#arr[@]}))]}"
 }

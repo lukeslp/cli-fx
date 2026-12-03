@@ -94,7 +94,9 @@ wrap_text() {
     local width=${2:-$CONTENT_WIDTH}
     local line=""
     local word
+    local shell_flags=$-
 
+    set -f
     for word in $text; do
         if [[ -z "$line" ]]; then
             line="$word"
@@ -105,6 +107,7 @@ wrap_text() {
             line="$word"
         fi
     done
+    [[ "$shell_flags" == *f* ]] || set +f
     [[ -n "$line" ]] && echo "$line"
 }
 

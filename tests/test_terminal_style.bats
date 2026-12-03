@@ -28,7 +28,8 @@ setup() {
 @test "style: SGR constructors and RGB conversion select the requested palette colors" {
     assert_equal $'\033[38;5;196m' "$(fg 196)"
     assert_equal $'\033[48;5;21m' "$(bg 21)"
-    assert_equal $'\033[38;5;214m' "$(fg_rgb 255 128 0)"
+    # Nearest xterm entry to (255, 128, 0) is 208, (255, 135, 0); 214 is (255, 175, 0).
+    assert_equal $'\033[38;5;208m' "$(fg_rgb 255 128 0)"
     assert_equal $'\033[48;5;21m' "$(bg_rgb 0 0 255)"
     assert_equal $'\033[0m' "$(style_reset)"
     assert_equal 16 "$(color_256 0 0 0)"

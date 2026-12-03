@@ -46,11 +46,29 @@ bg() {
 # Usage: color_256 <r> <g> <b>  (0-255 each)
 color_256() {
     local r=$1 g=$2 b=$3
-    # Map to 6x6x6 color cube (indices 16-231)
-    local ri=$(( (r * 5 + 127) / 255 ))
-    local gi=$(( (g * 5 + 127) / 255 ))
-    local bi=$(( (b * 5 + 127) / 255 ))
-    echo $(( 16 + ri * 36 + gi * 6 + bi ))
+    # Find the nearest cube level for each channel (indices 16-231).
+    local levels=(0 95 135 175 215 255)
+    local channel i delta cube=0 cube_dist=0
+    for channel in "$r" "$g" "$b"; do
+        for ((i=0; i<5; i++)); do
+            (( 2 * channel <= levels[i] + levels[i+1] )) && break
+        done
+        delta=$(( channel - levels[i] ))
+        cube_dist=$(( cube_dist + delta * delta ))
+        cube=$(( cube * 6 + i ))
+    done
+
+    # The nearest gray level is the one closest to the mean channel value.
+    local gray=$(( (r + g + b - 3 * 8 + 15) / 30 ))
+    (( gray < 0 )) && gray=0
+    (( gray > 23 )) && gray=23
+    local level=$(( 8 + 10 * gray ))
+    local dr=$(( r - level )) dg=$(( g - level )) db=$(( b - level ))
+    if (( dr * dr + dg * dg + db * db < cube_dist )); then
+        echo $(( 232 + gray ))
+    else
+        echo $(( 16 + cube ))
+    fi
 }
 
 # Build foreground from RGB

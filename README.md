@@ -162,6 +162,9 @@ Designed for standard 80x24 terminals. No cropping needed.
 | `mini-pulse` | 30x16 | 16 | Expanding/contracting rings |
 | `mini-rain` | 35x18 | 20 | Falling matrix drops |
 | `mini-spinner` | 14x9 | 12 | Rotating spinner |
+| `term-complex` | 50x22 | 202 | Atmospheric effects showcase |
+| `term-fake` | 50x22 | 163 | Fake package install |
+| `term-intro` | 50x22 | 71 | Glitchy clifx intro |
 
 ```bash
 ./clifx play mini-smallcube 24 0     # 24 fps, loop forever
@@ -356,6 +359,7 @@ export CLIFX_COLOR_FG='\033[38;5;196m'
 export CLIFX_COLOR_GLOW='\033[38;5;196m'
 export CLIFX_COLOR_DIM='\033[38;5;52m'
 export CLIFX_COLOR_ACCENT='\033[38;5;214m'
+export CLIFX_COLOR_BG='\033[48;5;0m'
 ```
 
 Theme variables: `THEME_FG`, `THEME_DIM`, `THEME_GLOW`, `THEME_ACCENT`, `THEME_WARN`, `THEME_BG`.

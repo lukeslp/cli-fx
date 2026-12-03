@@ -8,7 +8,7 @@
 #
 # v0.1 categories (security invariant — extend only by editing this file):
 #   identity   — git config user.name + email
-#   projects   — ls ~/workspace (names only, top 20)
+#   projects   — directories in ~/workspace (names only, top 20)
 #   location   — hostname + timezone
 # ============================================================================
 
@@ -35,8 +35,12 @@ _enrich_command_for() {
             local home="${HOME:-/home/$(whoami)}"
             local dir="${CLIFX_GAME_PROJECTS_DIR:-$home/workspace}"
             if [ -d "$dir" ]; then
-                ls -1 "$dir" 2>/dev/null \
-                    | grep -v '^node_modules$\|^\.\|^dist$\|^venv$\|^__pycache__$' \
+                local project
+                for project in "$dir"/*; do
+                    if [ -d "$project" ]; then
+                        printf '%s\n' "${project##*/}"
+                    fi
+                done | grep -Ev '^(node_modules|dist|venv|__pycache__)$|^\.' \
                     | head -20 \
                     | tr '\n' ',' \
                     | sed 's/,$//; s/,/, /g'

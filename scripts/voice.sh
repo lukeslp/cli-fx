@@ -80,7 +80,7 @@ voice_corrupt() {
 voice_fragment() {
     local text="$1"
     local -a words
-    read -r -a words <<< "$text"  # no glob expansion: "*" stays a word
+    read -r -a words < <(printf '%s\n' "${text//$'\n'/ }")  # "*" stays a word
     local fragments=()
     local current=""
 

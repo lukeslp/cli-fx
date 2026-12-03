@@ -47,8 +47,15 @@ progress_bar() {
     local width=${3:-30}
     local color="${4:-$UI_SUCCESS}"
 
-    local pct=$((current * 100 / total))
-    local filled=$((current * width / total))
+    local pct=0 filled=0
+    if (( total > 0 )); then
+        pct=$((current * 100 / total))
+        if (( current >= total )); then
+            filled=$width
+        elif (( current > 0 )); then
+            filled=$((current * width / total))
+        fi
+    fi
     local empty=$((width - filled))
 
     printf "  ["

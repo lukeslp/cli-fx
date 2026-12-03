@@ -162,6 +162,9 @@ Designed for standard 80x24 terminals. No cropping needed.
 | `mini-pulse` | 30x16 | 16 | Expanding/contracting rings |
 | `mini-rain` | 35x18 | 20 | Falling matrix drops |
 | `mini-spinner` | 14x9 | 12 | Rotating spinner |
+| `term-complex` | 50x22 | 202 | Atmospheric effects showcase |
+| `term-fake` | 50x22 | 163 | Fake package install |
+| `term-intro` | 50x22 | 71 | Glitchy clifx intro |
 
 ```bash
 ./clifx play mini-smallcube 24 0     # 24 fps, loop forever

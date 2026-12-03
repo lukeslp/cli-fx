@@ -145,7 +145,7 @@ indent() {
     else
         # Pipe mode: stdin | indent N
         spaces=${1:-2}
-        while IFS= read -r line; do
+        while IFS= read -r line || [[ -n "$line" ]]; do
             printf "%*s%s\n" "$spaces" "" "$line"
         done
     fi

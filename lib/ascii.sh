@@ -21,7 +21,7 @@ render_art() {
             lines+=("$line")
         done <<< "$1"
     else
-        while IFS= read -r line; do
+        while IFS= read -r line || [[ -n "$line" ]]; do
             lines+=("$line")
         done
     fi

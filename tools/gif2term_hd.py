@@ -316,7 +316,7 @@ def extract_frames_gif(path: str, max_frames: Optional[int],
             composited = composite_on_bg(frame, bg_color)
             frames.append(composited)
 
-            duration = img.info.get('duration', 100)
+            duration = img.info.get('duration') or 100
             durations.append(duration)
 
             if max_frames and len(frames) >= max_frames:
@@ -363,6 +363,12 @@ def convert(input_path: str, width: int = 60, height: int = 30,
     bg_color = idx256_to_rgb(bg_idx)
     ext = os.path.splitext(input_path)[1].lower()
     basename = os.path.splitext(os.path.basename(input_path))[0]
+    if output_name is None:
+        suffix = f"-{mode}" if mode != "half" else "-hd"
+        output_name = f"term-{basename}{suffix}"
+    if not output_name or output_name == '.' or any(c in output_name for c in ('/', '\\', '..', '\0')):
+        print(f"Error: Output name must be a plain filename: {output_name!r}", file=sys.stderr)
+        return 1
 
     print(f"Loading {input_path}...")
     print(f"  Background: #{bg_color[0]:02x}{bg_color[1]:02x}{bg_color[2]:02x} (256-color index {bg_idx})")
@@ -421,10 +427,6 @@ def convert(input_path: str, width: int = 60, height: int = 30,
         print("\n--- Preview (Frame 1) ---")
         print(converted[0])
         print("--- End Preview ---\n")
-
-    if output_name is None:
-        suffix = f"-{mode}" if mode != "half" else "-hd"
-        output_name = f"term-{basename}{suffix}"
 
     os.makedirs(ANIM_DIR, exist_ok=True)
     output_path = os.path.join(ANIM_DIR, f"{output_name}.txt")

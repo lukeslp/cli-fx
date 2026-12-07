@@ -84,9 +84,17 @@ VOICES=(whisper speak shout corrupt fragment clear)
 # ─────────────────────────────────────────────────────────────────────
 # Settings
 # ─────────────────────────────────────────────────────────────────────
-SPEED_MULT=100
+# Start from the environment so CLIFX_SPEED_MULT and CLIFX_COLOR_* exported by the
+# caller (see "Speed Control" and "Themes" in the README) are honored; the
+# interactive menu changes these values from there.
+SPEED_MULT="${CLIFX_SPEED_MULT:-100}"
+[[ "$SPEED_MULT" =~ ^[0-9]+$ ]] && [[ "$SPEED_MULT" -gt 0 ]] || SPEED_MULT=100
 COLOR_MODE="default"
 CUSTOM_CODE=""
+INIT_COLOR_FG="${CLIFX_COLOR_FG:-}"
+INIT_COLOR_GLOW="${CLIFX_COLOR_GLOW:-}"
+INIT_COLOR_DIM="${CLIFX_COLOR_DIM:-}"
+INIT_COLOR_ACCENT="${CLIFX_COLOR_ACCENT:-}"
 
 # 256-color code for each preset (a case, not an associative array, so the
 # CLI runs on the bash 3.2 that macOS ships)
@@ -106,10 +114,22 @@ preset_code() {
 }
 PRESET_NAMES=("default" "cyan" "red" "purple" "white" "amber" "blue" "pink")
 
+# Put one CLIFX_COLOR_* variable back to what the caller exported (or unset it).
+restore_color_env() {
+    if [[ -n "$2" ]]; then
+        export "$1=$2"
+    else
+        unset "$1" 2>/dev/null || true
+    fi
+}
+
 sync_env() {
     export CLIFX_SPEED_MULT="$SPEED_MULT"
     if [[ "$COLOR_MODE" == "default" ]]; then
-        unset CLIFX_COLOR_FG CLIFX_COLOR_GLOW CLIFX_COLOR_DIM CLIFX_COLOR_ACCENT 2>/dev/null || true
+        restore_color_env CLIFX_COLOR_FG "$INIT_COLOR_FG"
+        restore_color_env CLIFX_COLOR_GLOW "$INIT_COLOR_GLOW"
+        restore_color_env CLIFX_COLOR_DIM "$INIT_COLOR_DIM"
+        restore_color_env CLIFX_COLOR_ACCENT "$INIT_COLOR_ACCENT"
     else
         local code
         code=$(preset_code "$COLOR_MODE")

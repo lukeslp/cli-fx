@@ -95,28 +95,22 @@ iloop_run() {
     local draw_fn="$2"
     local frame_ms="${3:-33}"
 
+    local _old_signal_traps
+    _old_signal_traps=$(trap -p INT TERM)
+    # Bash 3.2 unwinds local variables before running the terminal EXIT trap.
+    _CLIFX_SAVED_STTY=$(stty -g 2>/dev/null || true)
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+
     hide_cursor
     clear_screen
-
-    local _iloop_running=1
-
-    _iloop_cleanup() {
-        _iloop_running=0
-        show_cursor
-        printf '%b' "$RESET"
-    }
-    trap '_iloop_cleanup; return 0' INT TERM
-
-    # Restore terminal on exit
-    local _old_stty
-    _old_stty=$(stty -g 2>/dev/null || true)
     # Put terminal in raw mode so we can read keys without Enter
     stty -echo -icanon min 0 time 0 2>/dev/null || true
 
     local _last_frame_ms
     _last_frame_ms=$(python3 -c "import time; print(int(time.time()*1000))" 2>/dev/null || echo 0)
 
-    while [[ "$_iloop_running" -eq 1 ]]; do
+    while true; do
         local _now_ms
         _now_ms=$(python3 -c "import time; print(int(time.time()*1000))" 2>/dev/null || echo 0)
         local _dt=$(( _now_ms - _last_frame_ms ))
@@ -150,8 +144,9 @@ iloop_run() {
     done
 
     # Restore terminal
-    [[ -n "$_old_stty" ]] && stty "$_old_stty" 2>/dev/null || true
-    _iloop_cleanup
+    _clifx_restore_terminal
+    trap - INT TERM
+    eval "$_old_signal_traps"
 }
 
 # ---------------------------------------------------------------------------

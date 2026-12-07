@@ -94,18 +94,21 @@ wrap_text() {
     local width=${2:-$CONTENT_WIDTH}
     local line=""
     local word
+    local shell_flags=$-
 
+    set -f
     for word in $text; do
         if [[ -z "$line" ]]; then
             line="$word"
         elif [[ $(( ${#line} + 1 + ${#word} )) -le "$width" ]]; then
             line="$line $word"
         else
-            echo "$line"
+            printf '%s\n' "$line"
             line="$word"
         fi
     done
-    [[ -n "$line" ]] && echo "$line"
+    [[ "$shell_flags" == *f* ]] || set +f
+    [[ -n "$line" ]] && printf '%s\n' "$line"
 }
 
 # --- Truncate with suffix ---
@@ -115,8 +118,12 @@ truncate_text() {
     local max_len=$2
     local suffix="${3:-...}"
 
-    if [[ ${#text} -le "$max_len" ]]; then
+    if [[ "$max_len" -le 0 ]]; then
+        return 0
+    elif [[ ${#text} -le "$max_len" ]]; then
         printf "%s" "$text"
+    elif [[ "$max_len" -le ${#suffix} ]]; then
+        printf "%s" "${suffix:0:$max_len}"
     else
         local cut_len=$((max_len - ${#suffix}))
         printf "%s%s" "${text:0:$cut_len}" "$suffix"
@@ -138,7 +145,7 @@ indent() {
     else
         # Pipe mode: stdin | indent N
         spaces=${1:-2}
-        while IFS= read -r line; do
+        while IFS= read -r line || [[ -n "$line" ]]; do
             printf "%*s%s\n" "$spaces" "" "$line"
         done
     fi

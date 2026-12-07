@@ -21,7 +21,7 @@ render_art() {
             lines+=("$line")
         done <<< "$1"
     else
-        while IFS= read -r line; do
+        while IFS= read -r line || [[ -n "$line" ]]; do
             lines+=("$line")
         done
     fi
@@ -108,8 +108,7 @@ _strip_ansi() {
 # --- Crop a frame to fit terminal viewport ---
 # Centers content and clips to viewport dimensions.
 # Viewport = min(TERM_ROWS, CLIFX_MAX_HEIGHT) x min(TERM_COLS, CLIFX_MAX_WIDTH)
-# For frames with ANSI color codes (e.g. from gif2term), only vertical
-# cropping is applied — horizontal cropping would break escape sequences.
+# ANSI color codes (e.g. from gif2term) are preserved when cropping text.
 # Usage: _crop_frame "frame_text"
 # Output: cropped text via stdout
 _crop_frame() {
@@ -134,10 +133,8 @@ _crop_frame_into() {
 
     # Detect ANSI content — if present, measure visible width only
     # (one sed per frame rather than one per line)
-    local has_ansi=0
     local max_w=0 len
     if [[ "$frame" == *$'\033['* ]]; then
-        has_ansi=1
         while IFS= read -r line; do
             len=${#line}
             (( len > max_w )) && max_w=$len
@@ -167,33 +164,47 @@ _crop_frame_into() {
         y_count=$avail_rows
     fi
 
-    # Horizontal cropping — only for plain text (ANSI content can't be substring'd safely)
+    # Center wide frames in the viewport. Keep terminal centering for narrow
+    # frames as far as the viewport allows.
     local x_start=0 pad=0
-    if (( has_ansi == 0 )); then
-        if (( max_w > vp_cols )); then
-            x_start=$(( (max_w - vp_cols) / 2 ))
-        fi
-        if (( max_w < TERM_COLS )); then
-            pad=$(( (TERM_COLS - max_w) / 2 ))
-        fi
-    else
-        # Center ANSI frames with padding if narrower than terminal
-        if (( max_w < TERM_COLS )); then
-            pad=$(( (TERM_COLS - max_w) / 2 ))
-        fi
+    if (( max_w > vp_cols )); then
+        x_start=$(( (max_w - vp_cols) / 2 ))
+    elif (( max_w < TERM_COLS )); then
+        pad=$(( (TERM_COLS - max_w) / 2 ))
+        (( pad > vp_cols - max_w )) && pad=$((vp_cols - max_w))
     fi
 
     local padstr=""
     (( pad > 0 )) && printf -v padstr '%*s' "$pad" ''
 
     local output="" i
+    local sgr=$'\033\\[[0-9;]*m' part esc cropped skip remaining
     for (( i=y_start; i < y_start + y_count && i < frame_h; i++ )); do
         line="${lines[$i]}"
-        if (( has_ansi == 0 )); then
-            if (( x_start > 0 )); then
-                line="${line:$x_start:$vp_cols}"
-            elif (( ${#line} > vp_cols )); then
-                line="${line:0:$vp_cols}"
+        if (( max_w > vp_cols )); then
+            if [[ "$line" == *$'\033['* ]]; then
+                # Slice only printable spans, keeping color changes and resets.
+                cropped=""
+                skip=$x_start
+                remaining=$vp_cols
+                while [[ "$line" =~ $sgr ]]; do
+                    esc=${BASH_REMATCH[0]}
+                    part=${line%%"$esc"*}
+                    line=${line#*"$esc"}
+                    len=${#part}
+                    if (( skip >= len )); then
+                        skip=$((skip - len))
+                    else
+                        part=${part:skip:remaining}
+                        cropped+="$part"
+                        remaining=$((remaining - ${#part}))
+                        skip=0
+                    fi
+                    cropped+="$esc"
+                done
+                line="$cropped${line:skip:remaining}"
+            else
+                line="${line:x_start:vp_cols}"
             fi
         fi
         # Separate by position, not by "output is non-empty": blank leading

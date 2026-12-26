@@ -7,9 +7,7 @@ Status: implemented, v0.1. Written 2026-04-19.
 clifx is a pure-Bash terminal effects library. Rather than ship clifx as
 a general library for others to use, I built a short narrative game on
 top of it. The game is the forcing function: it tells me which engine
-improvements matter and which don't. All four game loops (short
-narrative, arcade, simulation, puzzle) are parked in
-`docs/game-notes/loop-concepts.md`. This spec covers Loop 1 only.
+improvements matter and which don’t. This document covers the narrative game.
 
 ## What it is
 

@@ -6,3 +6,6 @@
 game/var/state.json
 game/var/permissions.json
 game/var/transcript-*.log
+
+# Local working files
+/docs/game-notes/loop-concepts.md

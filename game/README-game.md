@@ -168,11 +168,4 @@ Anthropic skip cleanly when those backends are not reachable.
   the final line may not render.
 - No save/resume within a session. The game is a single sitting.
 
-## What comes next
-
-Three other loops are parked in `docs/game-notes/loop-concepts.md`:
-a replayable arcade/roguelike, a long-form simulation, and a puzzle
-collection. All are designed to reuse the Loop 1 engine
-(state machine, scene loader, voice bridge, provider layer).
-
-See `docs/game-notes/loop1-design.md` for the full design rationale.
+See [the design notes](../docs/game-notes/loop1-design.md) for more on the game engine.

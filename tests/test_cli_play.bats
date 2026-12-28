@@ -76,3 +76,57 @@ EOF_FRAMES
     [ ! -s "$BATS_TEST_TMPDIR/stderr" ]
     [ "$(wc -l < "$CLIFX_TEST_SLEEP_LOG")" -gt 2 ]
 }
+
+@test "clifx play: preserves blank rows, blank frames and an unterminated last row" {
+    export COLUMNS=2 LINES=8 CLIFX_TEST_SLEEP_LOG="$BATS_TEST_TMPDIR/delays"
+    printf '%s' $'--- Frame 1 ---\n\n\nab\n\n--- Frame 2 ---\n\n--- Frame 3 ---\ncd' \
+        > "$FIXTURE/ascii-animations/mini-test.txt"
+    run capture_cli timeout 3 "$CLI" play mini-test 24 1
+    assert_cli_ok
+    local raw
+    raw=$(cat "$BATS_TEST_TMPDIR/stdout")
+    [[ "$raw" == *$'\033[H\033[K\n\033[K\nab\033[K\n\033[K\033[J'* ]]
+    [[ "$raw" == *$'\033[H \033[K\033[J'* ]]
+    [[ "$raw" == *$'\033[Hcd\033[K\033[J'* ]]
+    [ "$(wc -l < "$CLIFX_TEST_SLEEP_LOG")" -eq 3 ]
+
+    printf '%s\n' '--- Frame 1 ---' '' > "$FIXTURE/ascii-animations/mini-test.txt"
+    : > "$CLIFX_TEST_SLEEP_LOG"
+    run capture_cli timeout 3 "$CLI" play mini-test 24 1
+    assert_cli_ok
+    [[ "$(cat "$BATS_TEST_TMPDIR/stdout")" == *$'\033[H \033[K\033[J'* ]]
+    [ "$(wc -l < "$CLIFX_TEST_SLEEP_LOG")" -eq 1 ]
+}
+
+@test "clifx play and list: only complete numeric markers delimit frames" {
+    cat > "$FIXTURE/ascii-animations/mini-test.txt" <<'EOF_FRAMES'
+--- Frame 12 ---
+A
+--- Frame
+--- Frame 2
+--- Frame nope ---
+--- Frame 3 --- extra
+--- Frame 4 ---
+B
+EOF_FRAMES
+    export COLUMNS=24 LINES=12 CLIFX_TEST_SLEEP_LOG="$BATS_TEST_TMPDIR/delays"
+    run capture_cli timeout 3 "$CLI" play mini-test 24 1
+    assert_cli_ok
+    local text
+    text=$(visible_text "$(cat "$BATS_TEST_TMPDIR/stdout")")
+    [[ "$text" == *'--- Frame'*'--- Frame 2'*'--- Frame nope ---'*'--- Frame 3 --- extra'* ]]
+    [ "$(wc -l < "$CLIFX_TEST_SLEEP_LOG")" -eq 2 ]
+
+    run capture_cli timeout 3 "$CLI" list
+    assert_cli_ok
+    text=$(visible_text "$(cat "$BATS_TEST_TMPDIR/stdout")")
+    [[ "$text" == *'mini-test '*'2f 21x5'* ]]
+}
+
+@test "clifx play: malformed markers alone do not create frames" {
+    printf '%s\n' '--- Frame' a '--- Frame 1' b '--- Frame x ---' c '--- Frame 2 --- extra' d \
+        > "$FIXTURE/ascii-animations/mini-test.txt"
+    run capture_cli timeout 3 "$CLI" play mini-test 24 1
+    [ "$status" -ne 0 ]
+    [[ "$(cat "$BATS_TEST_TMPDIR/stderr")" == *'No frames found'* ]]
+}

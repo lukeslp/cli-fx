@@ -45,12 +45,12 @@ _discover_animations() {
         name=$(basename "$f" .txt)
         ANIM_NAMES+=("$name")
         local frames max_w=0 max_h=0 cur_h=0 _seen=0 _whole=1
-        frames=$(grep -c "^--- Frame" "$f" 2>/dev/null) || frames=0
+        frames=$(grep -Ec '^--- Frame [0-9]+ ---$' "$f" 2>/dev/null) || frames=0
         # Large files: measure the first frame only. Reading every line of the
         # multi-megabyte files in Bash took ~30 s on each start.
         [[ $(wc -c < "$f") -gt 262144 ]] && _whole=0
         while IFS= read -r _line; do
-            if [[ "$_line" == "--- Frame"* ]]; then
+            if [[ "$_line" =~ ^---\ Frame\ [0-9]+\ ---$ ]]; then
                 _seen=$((_seen + 1))
                 [[ $_whole -eq 0 && $_seen -gt 1 ]] && break
                 (( cur_h > max_h )) && max_h=$cur_h

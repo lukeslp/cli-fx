@@ -8,6 +8,8 @@
 [[ -n "${_CLIFX_TEXT_LOADED:-}" ]] && return 0
 _CLIFX_TEXT_LOADED=1
 
+source_lib terminal
+
 # --- Type text character by character ---
 # Usage: type_text "hello world" [speed_ms] [color]
 # Pauses longer on punctuation for natural feel.

@@ -89,11 +89,7 @@ provider_chat() {
             [ -z "$line" ] && continue
             # Extract token content; jq returns empty string for missing keys
             # with 'empty', keeping stdout clean.
-            local token
-            token=$(printf '%s' "$line" | jq -r '.message.content // empty' 2>/dev/null || true)
-            if [ -n "$token" ]; then
-                printf '%s' "$token"
-            fi
+            printf '%s' "$line" | jq -j '.message.content // empty' 2>/dev/null || true
             # Detect error shape from Ollama
             local err
             err=$(printf '%s' "$line" | jq -r '.error // empty' 2>/dev/null || true)

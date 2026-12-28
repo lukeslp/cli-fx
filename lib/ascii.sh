@@ -239,26 +239,29 @@ play_frames() {
     local -a frames=()
     local current_frame=""
     local in_frame=0
+    local has_rows=0
 
-    while IFS= read -r line; do
-        if [[ "$line" =~ ^---\ Frame ]]; then
-            if [[ $in_frame -eq 1 && -n "$current_frame" ]]; then
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        if [[ "$line" =~ ^---\ Frame\ [0-9]+\ ---$ ]]; then
+            if [[ $in_frame -eq 1 && $has_rows -eq 1 ]]; then
                 frames+=("$current_frame")
             fi
             current_frame=""
+            has_rows=0
             in_frame=1
             continue
         fi
         if [[ $in_frame -eq 1 ]]; then
-            if [[ -n "$current_frame" ]]; then
+            if [[ $has_rows -eq 1 ]]; then
                 current_frame+=$'\n'"$line"
             else
                 current_frame="$line"
             fi
+            has_rows=1
         fi
     done < "$file"
     # Capture last frame
-    [[ $in_frame -eq 1 && -n "$current_frame" ]] && frames+=("$current_frame")
+    [[ $in_frame -eq 1 && $has_rows -eq 1 ]] && frames+=("$current_frame")
 
     local num_frames=${#frames[@]}
     if [[ $num_frames -eq 0 ]]; then

@@ -41,6 +41,7 @@ teardown() {
 
     run bash "$STATE_SH" get player.stance
     [ "$output" = "curious" ]
+    jq -e '.player.stance | type == "string"' "$CLIFX_GAME_STATE_FILE" >/dev/null
 }
 
 @test "state set accepts a JSON number and round-trips as number" {
@@ -49,6 +50,7 @@ teardown() {
 
     run bash "$STATE_SH" get terminal.corruption_level
     [ "$output" = "0.42" ]
+    jq -e '.terminal.corruption_level | type == "number"' "$CLIFX_GAME_STATE_FILE" >/dev/null
 }
 
 @test "state set accepts JSON null" {
@@ -60,6 +62,20 @@ teardown() {
     bash "$STATE_SH" set enrichment.identity null
     run bash "$STATE_SH" get enrichment.identity
     [ "$output" = "null" ]
+    jq -e '.enrichment.identity | type == "null"' "$CLIFX_GAME_STATE_FILE" >/dev/null
+}
+
+@test "state set preserves boolean values and empty strings" {
+    bash "$STATE_SH" init
+    local value
+    for value in true false; do
+        bash "$STATE_SH" set player.ready "$value"
+        jq -e --argjson value "$value" \
+            '(.player.ready | type == "boolean") and .player.ready == $value' \
+            "$CLIFX_GAME_STATE_FILE" >/dev/null
+    done
+    bash "$STATE_SH" set player.last_input ''
+    jq -e '.player.last_input == ""' "$CLIFX_GAME_STATE_FILE" >/dev/null
 }
 
 @test "state inc increments a numeric key" {

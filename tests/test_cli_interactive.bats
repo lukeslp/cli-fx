@@ -32,11 +32,13 @@ run_widget() {
 }
 
 @test "clifx interactive paint: arrows move and space draws the chosen brush" {
-    run_widget $'\033[C\033[A q' paint '@'
+    run_widget $'\033[C\033[A \033[C\033[B\033[D\033[Aq' paint '@'
     [[ "$raw" == *$'\033[5;21H\033[38;5;'*'@'* ]]
     local text
     text=$(visible_text "$raw")
     [[ "$text" == *'@▮'* ]]
+    [ "${text//[^@]/}" = '@' ]
+    [[ "$raw" == *$'\033[5;22H'*$'\033[6;22H'*$'\033[6;21H'*$'\033[5;21H'* ]]
 }
 
 @test "clifx TUI: browses effects, voices and new animation files and sets speed and color" {
@@ -60,4 +62,56 @@ run_widget() {
     jq -e '.transcript | any(.who == "player" and .line == "Hello there")
         and ([.[] | select(.who == "entity")] | length == 2)' \
         "$FIXTURE/game/var/state.json" > /dev/null
+}
+
+setup_game_fixture() {
+    mkdir "$FIXTURE/game"
+    cp "$CLIFX_ROOT/game/clifx-game" "$FIXTURE/game/"
+    cp -R "$CLIFX_ROOT/game/engine" "$FIXTURE/game/"
+    ln -s "$CLIFX_ROOT/game/content" "$FIXTURE/game/"
+    export CLIFX_GAME_NO_COLD_OPEN=1 CLIFX_GAME_PROVIDER=canned
+    export CLIFX_GAME_PARSER=heuristic CLIFX_GAME_SEED=0
+    export CLIFX_GAME_SCRIPT_INPUT='Hello there' CLIFX_GAME_MAX_TURNS=1
+}
+
+@test "clifx game: permission request remains visible on stderr" {
+    setup_game_fixture
+    cat > "$FIXTURE/game/engine/providers/canned.sh" <<'EOF_PROVIDER'
+provider_chat() {
+    printf '%s\n' 'hello <<ENRICH>>{"ask":"identity","reason":"may i know your name?"}<<END>>'
+}
+EOF_PROVIDER
+    unset CLIFX_GAME_PERMS_ANSWER
+    run capture_cli timeout 5 "$CLI" game <<< n
+    [ "$status" -eq 0 ]
+    local prompt
+    prompt=$(cat "$BATS_TEST_TMPDIR/stderr")
+    [[ "$prompt" == *'the entity is reaching out'*'may i know your name?'*'allow? (y/n/always/never)'* ]]
+    jq -e '.enrichment.identity == "declined"' "$FIXTURE/game/var/state.json" >/dev/null
+}
+
+@test "clifx game: a failing primary provider uses canned replies each turn" {
+    setup_game_fixture
+    local primary
+    for primary in "$FIXTURE/game/engine/providers/"*.sh; do
+        [[ "$primary" == */canned.sh ]] && continue
+        break
+    done
+    export CLIFX_GAME_PROVIDER="$(basename "$primary" .sh)"
+    export CLIFX_TEST_CALLS="$BATS_TEST_TMPDIR/calls"
+    cat > "$primary" <<'EOF_PROVIDER'
+provider_chat() {
+    printf 'called\n' >> "$CLIFX_TEST_CALLS"
+    return 1
+}
+EOF_PROVIDER
+    export CLIFX_GAME_MAX_TURNS=2 CLIFX_GAME_SCRIPT_INPUT=$'Hello there\nHello again'
+    run capture_cli timeout 5 "$CLI" game
+    assert_cli_ok
+    [ "$(wc -l < "$CLIFX_TEST_CALLS")" -eq 2 ]
+    local expected
+    expected=$(jq -r '.scenes.awakening.default[0]' "$CLIFX_ROOT/game/content/canned/responses.json")
+    jq -e --arg expected "$expected" \
+        '[.transcript[] | select(.who == "entity")][1:] | length == 2 and all(.line == $expected)' \
+        "$FIXTURE/game/var/state.json" >/dev/null
 }

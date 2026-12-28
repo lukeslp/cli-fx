@@ -75,7 +75,7 @@ state_set() {
     local tmp; tmp=$(mktemp)
     # Try to parse value as JSON (number, bool, null, object, array).
     # Fall back to a string literal on parse failure.
-    if printf '%s' "$value" | jq -e . >/dev/null 2>&1; then
+    if printf '%s' "$value" | jq -e 'true' >/dev/null 2>&1; then
         jq ".${key} = ${value} | .last_interaction = \"$(_state_now)\"" \
             "$STATE_FILE" > "$tmp"
     else

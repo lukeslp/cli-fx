@@ -233,6 +233,7 @@ iloop_widget_paint() {
 
     _paint_update() {
         local key="$1"
+        _painting=0
         case "$key" in
             "$IKEY_UP")    (( _py > 1 ))          && _py=$(( _py - 1 )) ;;
             "$IKEY_DOWN")  (( _py < TERM_ROWS-1 )) && _py=$(( _py + 1 )) ;;

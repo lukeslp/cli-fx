@@ -69,6 +69,18 @@ setup() {
     [ "$status" -eq 0 ]
 }
 
+@test "center_text: works when only core and text are sourced" {
+    run bash -eu -c '
+        source "$1/lib/core.sh"
+        source_lib text
+        TERM_COLS=10
+        center_text hello
+    ' text-test "$CLIFX_ROOT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == $'  hello\n'* ]]
+    [[ "$output" != *'command not found'* ]]
+}
+
 # ---------------------------------------------------------------------------
 # type_text (output test)
 # ---------------------------------------------------------------------------

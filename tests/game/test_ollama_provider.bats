@@ -32,6 +32,24 @@ setup() {
     fi
 }
 
+@test "streamed content preserves newline-only chunks and trailing newlines" {
+    source "$OLLAMA_SH"
+    curl() {
+        case "$*" in
+            */api/tags*) return 0 ;;
+        esac
+        printf '%s\n' \
+            '{"message":{"content":"\n"}}' \
+            '{"message":{"content":"first\n"}}' \
+            '{"message":{"content":"\n"}}' \
+            '{"message":{"content":"second\n\n"}}' \
+            '{"done":true}'
+    }
+    provider_chat "" "[]" "hello" > "$BATS_TEST_TMPDIR/stream"
+    printf '\nfirst\n\nsecond\n\n\n' > "$BATS_TEST_TMPDIR/expected"
+    cmp "$BATS_TEST_TMPDIR/expected" "$BATS_TEST_TMPDIR/stream"
+}
+
 @test "message builder produces valid messages array with system + user" {
     source "$OLLAMA_SH"
     result=$(_ollama_build_messages "you are warm" "[]" "hello")
